@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Upgraded eslint from 9.39.4 to 10.13.0 (dev only). The existing flat config works unchanged.
 - Updated dependencies with `npm audit fix` to clear high and critical advisories: mongoose 8.24.1 to 8.24.12 (`sanitizeFilter` bypasses, prototype pollution), ws 8.21.0 to 8.23.1 (memory exhaustion DoS), socket.io-adapter 2.5.8 to 2.5.9, and nodemon 3.1.14 to 3.1.11 to drop a vulnerable minimatch. Five moderate minimatch advisories in dev-only tooling (c8, glob) remain; fixing them needs a breaking c8 downgrade.
 - Added a Code of Conduct (Contributor Covenant 2.1), bug report and feature request issue forms, and a pull request template. The README now has CI, license, and contributing badges plus Contributing and License sections, and CONTRIBUTING explains how to find work.
 - Renamed the package to `mern-backend-starter-javascript` and set its `license` field to MIT to match `LICENSE` (it said ISC). Added `description`, `repository`, `bugs`, `homepage`, and `keywords`.
