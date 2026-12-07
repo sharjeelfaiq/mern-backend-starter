@@ -67,7 +67,7 @@ test("updateUserById validates, returns the new document and hides the password"
   assert.deepEqual(update.mock.calls[0].arguments, [
     "u1",
     { firstName: "Ada" },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   ]);
   assert.deepEqual(query.select.mock.calls[0].arguments, ["-password"]);
 });
@@ -83,12 +83,12 @@ test("email-keyed updates return the new document", async () => {
   assert.deepEqual(update.mock.calls[0].arguments, [
     { email: "a@test.dev" },
     { isEmailVerified: true },
-    { new: true },
+    { returnDocument: "after" },
   ]);
   assert.deepEqual(update.mock.calls[1].arguments, [
     { email: "a@test.dev" },
     { password: "hash" },
-    { new: true },
+    { returnDocument: "after" },
   ]);
 });
 

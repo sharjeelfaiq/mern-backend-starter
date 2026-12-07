@@ -50,7 +50,7 @@ test("updateReadStatus scopes the update to the owner and returns the new docume
   assert.deepEqual(update.mock.calls[0].arguments, [
     { _id: "n1", user: "user-1" },
     { $set: { read: true } },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   ]);
   assert.equal(result, updated);
 });
