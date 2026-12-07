@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Upgraded nodemailer from 9.1.1 to 10.1.4. Its only breaking change is requiring Node.js 20 or newer; the transport settings in `src/lib/email.lib.js` need no changes.
 - Upgraded bcryptjs from 2.4.3 to 3.0.3. New hashes use the `$2b$` prefix; existing `$2a$` password hashes still verify (new test), and 2.4.3 can verify `$2b$` hashes if you roll back.
 - Upgraded mongodb-memory-server from 10.4.1 to 11.3.0 (dev only). The integration test now runs against MongoDB 8.2.6 by default; set `MONGOMS_SYSTEM_BINARY` to use a local `mongod`.
 - Upgraded eslint from 9.39.4 to 10.13.0 (dev only). The existing flat config works unchanged.
