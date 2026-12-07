@@ -1,5 +1,13 @@
 # Contributing
 
+Thanks for helping. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
+## Finding something to work on
+
+Look for issues labeled `good first issue` or `help wanted`. Comment on an issue before you start, so two people do not work on the same thing. For a larger change that has no issue, open a feature request first and agree on the approach. Use the bug report and feature request forms when opening issues.
+
+## Setup
+
 Use Node.js 20.19 or later in the 20.x line (`.nvmrc` pins the version CI uses) and npm 10 or later. After cloning, run `npm ci`. Copy `.env.example` to `.env` and supply local MongoDB, SMTP, and Cloudinary settings when running the API. Tests set their own environment and do not require `.env`. Docker Compose provides MongoDB and MailDev for local development; avatar uploads still need Cloudinary credentials.
 
 Before submitting a change, run:
@@ -17,4 +25,4 @@ The test suite uses Node's test runner. Unit tests mock repositories or run an i
 
 ## Pull requests and review
 
-Open a pull request for every change instead of pushing to `main`, and keep each pull request to one feature or fix with the tests that pin its behavior; do not mix formatting, refactors, and features. CI must pass before merge, and another maintainer should review the change before it is merged. Note in the pull request description anything a reviewer must verify by hand, such as behavior that needs real SMTP or Cloudinary credentials.
+Fork the repository, create a branch, and open a pull request for every change instead of pushing to `main`. Keep each pull request to one feature or fix with the tests that pin its behavior; do not mix formatting, refactors, and features. CI must pass before merge, and another maintainer should review the change before it is merged. Fill in the pull request template. Note in the pull request description anything a reviewer must verify by hand, such as behavior that needs real SMTP or Cloudinary credentials.
