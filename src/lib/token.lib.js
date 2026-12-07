@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import createError from "http-errors";
 
@@ -10,10 +11,11 @@ export const generateToken = (
   userId,
   isRemembered = false,
   purpose = "access",
+  claims = {},
 ) => {
   try {
     const expiry = isRemembered ? JWT_LONG_EXPIRY : JWT_SHORT_EXPIRY;
-    return jwt.sign({ id: userId, purpose }, JWT_SECRET_KEY, {
+    return jwt.sign({ ...claims, id: userId, purpose }, JWT_SECRET_KEY, {
       expiresIn: expiry,
     });
   } catch (error) {
@@ -32,3 +34,13 @@ export const verifyToken = (token, purpose = "access") => {
     throw createError(401, "An error occurred while decoding the token.");
   }
 };
+
+// Short keyed fingerprint of a stored password hash. A password reset token
+// carries it, so the token stops working once the password changes. The
+// HMAC key keeps the token from revealing anything about the hash.
+export const passwordFingerprint = (passwordHash) =>
+  crypto
+    .createHmac("sha256", JWT_SECRET_KEY)
+    .update(String(passwordHash))
+    .digest("base64url")
+    .slice(0, 22);

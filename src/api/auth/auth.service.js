@@ -2,7 +2,11 @@ import createError from "http-errors";
 import bcrypt from "bcryptjs";
 
 import { env } from "#config/env.config.js";
-import { generateToken, verifyToken } from "#lib/token.lib.js";
+import {
+  generateToken,
+  passwordFingerprint,
+  verifyToken,
+} from "#lib/token.lib.js";
 import { sendEmail } from "#lib/email.lib.js";
 import { userRepository } from "../user/user.repository.js";
 
@@ -138,7 +142,16 @@ export const authService = {
     const existingUser = await userRepository.findUserByEmail(email);
     if (!existingUser) throw createError(404, "User not found");
 
-    const resetToken = generateToken(existingUser._id, false, "password-reset");
+    // The fingerprint ties the token to the current password, so it works
+    // once and stops working after any password change.
+    const resetToken = generateToken(
+      existingUser._id,
+      false,
+      "password-reset",
+      {
+        pwd: passwordFingerprint(existingUser.password),
+      },
+    );
     if (!resetToken)
       throw createError(500, "Failed to generate password reset token.");
 
@@ -165,23 +178,36 @@ export const authService = {
    * @returns {Promise<{ status: boolean, message: string }>}
    */
   resetPassword: async ({ token, password }) => {
-    const decoded = verifyToken(token, "password-reset");
-    if (!decoded)
-      throw createError(400, "The password reset token is invalid or expired.");
+    const usedOrStale = () =>
+      createError(
+        400,
+        "This password reset link has already been used or is no longer valid. Request a new one.",
+      );
 
-    const userId = decoded.id;
-    const existingUser = await userRepository.findUserById(userId);
+    const decoded = verifyToken(token, "password-reset");
+
+    const existingUser = await userRepository.findUserWithPasswordById(
+      decoded.id,
+    );
     if (!existingUser) throw createError(404, "User not found");
+
+    // Tokens issued before this check existed carry no fingerprint.
+    if (
+      typeof decoded.pwd !== "string" ||
+      decoded.pwd !== passwordFingerprint(existingUser.password)
+    )
+      throw usedOrStale();
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    const isUpdated = await userRepository.updateUserPasswordByEmail(
-      existingUser.email,
+    const isUpdated = await userRepository.replacePasswordIfUnchanged(
+      existingUser._id,
+      existingUser.password,
       hashedPassword,
     );
-    if (!isUpdated)
-      throw createError(500, "Failed to reset the password. Please try again.");
+    // Another request with the same token changed the password first.
+    if (!isUpdated) throw usedOrStale();
 
     return {
       status: true,

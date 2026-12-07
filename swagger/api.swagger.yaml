@@ -570,6 +570,7 @@ paths:
     patch:
       tags: [Auth]
       summary: Reset password with a password-reset purpose token
+      description: Each reset link works once. It is tied to the password at the time it was sent, so after it is used, or after any other password change, it and every older link return 400. A token that is malformed, expired, or issued for another purpose returns 401.
       requestBody:
         required: true
         content:
@@ -585,6 +586,8 @@ paths:
                 $ref: "#/components/schemas/StatusMessageResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
         "500":
