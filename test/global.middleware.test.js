@@ -135,3 +135,65 @@ test("a failing reporter does not change the error response", async () => {
   assert.equal(response.status, 500);
   assert.equal((await response.json()).message, "internal failure");
 });
+
+const jsonPost = (path, headers = {}) =>
+  request(path, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify({ name: "Ada" }),
+  });
+
+test("CORS credentials are granted only to allowed origins", async () => {
+  const allowed = await request("/item/one", {
+    headers: { origin: "http://localhost:3000" },
+  });
+  assert.equal(
+    allowed.headers.get("access-control-allow-origin"),
+    "http://localhost:3000",
+  );
+  assert.equal(allowed.headers.get("access-control-allow-credentials"), "true");
+
+  const other = await request("/item/one", {
+    headers: { origin: "https://evil.example" },
+  });
+  assert.equal(other.status, 200);
+  assert.equal(other.headers.get("access-control-allow-origin"), null);
+
+  const preflight = await request("/echo", {
+    method: "OPTIONS",
+    headers: {
+      origin: "https://evil.example",
+      "access-control-request-method": "POST",
+    },
+  });
+  assert.equal(preflight.headers.get("access-control-allow-origin"), null);
+});
+
+test("state-changing requests from untrusted origins are blocked", async () => {
+  for (const origin of ["https://evil.example", "null"]) {
+    const blocked = await jsonPost("/echo", { origin });
+    assert.equal(blocked.status, 403, origin);
+    assert.equal((await blocked.json()).message, "Cross-site request blocked");
+  }
+  const crossSiteNoOrigin = await jsonPost("/echo", {
+    "sec-fetch-site": "cross-site",
+  });
+  assert.equal(crossSiteNoOrigin.status, 403);
+});
+
+test("state-changing requests from trusted origins and non-browser clients pass", async () => {
+  for (const headers of [
+    { origin: "http://localhost:3000" }, // FRONTEND_URL
+    { origin: "http://localhost:8000" }, // BACKEND_URL, for Swagger UI
+    { "sec-fetch-site": "same-origin" },
+    {}, // curl, Postman, server-to-server
+  ]) {
+    const response = await jsonPost("/echo", headers);
+    assert.equal(response.status, 200, JSON.stringify(headers));
+    assert.deepEqual(await response.json(), { name: "Ada" });
+  }
+  const read = await request("/item/one", {
+    headers: { origin: "https://evil.example" },
+  });
+  assert.equal(read.status, 200);
+});

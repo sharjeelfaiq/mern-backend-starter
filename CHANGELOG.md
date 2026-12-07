@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Restricted credentialed CORS to trusted origins and added CSRF protection (#58, #59). New optional `CORS_ORIGINS` setting (comma-separated; defaults to `FRONTEND_URL`). Only those origins get CORS headers, and Socket.io uses the same list. `POST`, `PUT`, `PATCH`, and `DELETE` requests from any other `Origin` get 403 (`BACKEND_URL` is also trusted, for Swagger UI). Requests without `Origin` (curl, Postman, server-to-server) still work. **Action needed:** if a frontend is not at `FRONTEND_URL`, list it in `CORS_ORIGINS`.
 - Fixed user deletion being impossible: `verifyAuthRole("admin")` checked a role that access tokens never carried, so every request got 403 (#61). Users now have a `role` field (`user` by default, or `admin`), and `verifyAuthRole` reads it from the database on each request, so demotions apply immediately. No API route sets a role; the README shows how to promote a user in MongoDB. User responses now include `role`.
 - Moved from Node.js 20 (end of life since April 2026) to Node.js 24 LTS: `.nvmrc` 24.23.0 (used by CI), Docker image `node:24.23-alpine`, `engines.node` `>=24.0.0`, and `@types/node` 24. README, CONTRIBUTING, CLAUDE.md, and the bug report form are updated.
 - Upgraded mongoose from 8.24.12 to 9.13.2 (9.0.0 to 9.12.1 have high-severity `sanitizeFilter` and `sanitizeProjection` bypasses). Repository updates now pass `returnDocument: "after"` instead of the deprecated `new: true` (same result, no deprecation warning; also supported by mongoose 8).

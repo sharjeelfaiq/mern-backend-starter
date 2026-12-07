@@ -1,15 +1,13 @@
 import { Server as SocketIOServer } from "socket.io";
 
 import { logger } from "#lib/logger.lib.js";
-import { env } from "#config/env.config.js";
+import { allowedOrigins } from "#config/origins.config.js";
 import { httpServer } from "./app.js";
-
-const { FRONTEND_URL } = env;
 
 const createSocketServer = (httpServer) => {
   const io = new SocketIOServer(httpServer, {
     cors: {
-      origin: FRONTEND_URL,
+      origin: allowedOrigins,
     },
   });
 
