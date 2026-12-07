@@ -5,7 +5,11 @@ import bcrypt from "bcryptjs";
 
 import { authService } from "#api/auth/auth.service.js";
 import { setTestEmailSender } from "#lib/email.lib.js";
-import { generateToken, verifyToken } from "#lib/token.lib.js";
+import {
+  generateToken,
+  passwordFingerprint,
+  verifyToken,
+} from "#lib/token.lib.js";
 import { userRepository } from "#api/user/user.repository.js";
 
 const signup = () =>
@@ -144,12 +148,11 @@ test("forgotPassword mails a password-reset token", async () => {
     status: 404,
   });
 
-  find.mock.mockImplementation(async () => ({ _id: "u1" }));
+  find.mock.mockImplementation(async () => ({ _id: "u1", password: "hash-1" }));
   await authService.forgotPassword({ email: "a@test.dev" });
-  assert.equal(
-    verifyToken(sent[0].options.resetToken, "password-reset").id,
-    "u1",
-  );
+  const decoded = verifyToken(sent[0].options.resetToken, "password-reset");
+  assert.equal(decoded.id, "u1");
+  assert.equal(decoded.pwd, passwordFingerprint("hash-1"));
 
   setTestEmailSender(async () => false);
   await assert.rejects(authService.forgotPassword({ email: "a@test.dev" }), {
@@ -158,6 +161,12 @@ test("forgotPassword mails a password-reset token", async () => {
 });
 
 test("resetPassword only accepts password-reset tokens and stores a hash", async () => {
+  const currentHash = await bcrypt.hash("OldPassw0rd!", 4);
+  const resetToken = (hash = currentHash) =>
+    generateToken("u1", false, "password-reset", {
+      pwd: passwordFingerprint(hash),
+    });
+
   await assert.rejects(
     authService.resetPassword({
       token: generateToken("u1"),
@@ -166,27 +175,71 @@ test("resetPassword only accepts password-reset tokens and stores a hash", async
     { status: 401 },
   );
 
-  const token = generateToken("u1", false, "password-reset");
-  const find = mock.method(userRepository, "findUserById", async () => null);
+  const find = mock.method(
+    userRepository,
+    "findUserWithPasswordById",
+    async () => null,
+  );
   await assert.rejects(
-    authService.resetPassword({ token, password: "NewPassw0rd!" }),
+    authService.resetPassword({
+      token: resetToken(),
+      password: "NewPassw0rd!",
+    }),
     { status: 404 },
   );
 
-  find.mock.mockImplementation(async () => ({ email: "a@test.dev" }));
+  find.mock.mockImplementation(async () => ({
+    _id: "u1",
+    password: currentHash,
+  }));
   const update = mock.method(
     userRepository,
-    "updateUserPasswordByEmail",
+    "replacePasswordIfUnchanged",
     async () => ({}),
   );
-  await authService.resetPassword({ token, password: "NewPassw0rd!" });
-  const [email, hash] = update.mock.calls[0].arguments;
-  assert.equal(email, "a@test.dev");
-  assert.equal(await bcrypt.compare("NewPassw0rd!", hash), true);
+  await authService.resetPassword({
+    token: resetToken(),
+    password: "NewPassw0rd!",
+  });
+  const [id, oldHash, newHash] = update.mock.calls[0].arguments;
+  assert.equal(id, "u1");
+  assert.equal(oldHash, currentHash);
+  assert.equal(await bcrypt.compare("NewPassw0rd!", newHash), true);
+});
 
-  update.mock.mockImplementation(async () => null);
-  await assert.rejects(
-    authService.resetPassword({ token, password: "NewPassw0rd!" }),
-    { status: 500 },
+test("resetPassword refuses used, stale, and pre-fingerprint tokens", async () => {
+  const currentHash = await bcrypt.hash("OldPassw0rd!", 4);
+  mock.method(userRepository, "findUserWithPasswordById", async () => ({
+    _id: "u1",
+    password: currentHash,
+  }));
+  const update = mock.method(
+    userRepository,
+    "replacePasswordIfUnchanged",
+    async () => ({}),
   );
+  const reset = (token) =>
+    authService.resetPassword({ token, password: "NewPassw0rd!" });
+
+  // Issued for an earlier password, so it was used or the password changed.
+  const stale = generateToken("u1", false, "password-reset", {
+    pwd: passwordFingerprint("$2b$04$an-earlier-password-hash"),
+  });
+  await assert.rejects(reset(stale), {
+    status: 400,
+    message: /already been used/,
+  });
+
+  // Issued before reset tokens carried a fingerprint.
+  await assert.rejects(reset(generateToken("u1", false, "password-reset")), {
+    status: 400,
+  });
+  assert.equal(update.mock.callCount(), 0);
+
+  // Valid fingerprint, but another request changed the password first.
+  update.mock.mockImplementation(async () => null);
+  const fresh = generateToken("u1", false, "password-reset", {
+    pwd: passwordFingerprint(currentHash),
+  });
+  await assert.rejects(reset(fresh), { status: 400 });
 });

@@ -25,6 +25,9 @@ export const userRepository = {
 
   findUserById: (id) => UserModel.findById(id).select("-password"),
 
+  // Includes the password hash. Only for password checks and resets.
+  findUserWithPasswordById: (id) => UserModel.findById(id),
+
   updateUserById: (id, userData) =>
     UserModel.findByIdAndUpdate(id, userData, {
       returnDocument: "after",
@@ -36,12 +39,14 @@ export const userRepository = {
       returnDocument: "after",
     }),
 
-  updateUserPasswordByEmail: (email, password) =>
+  // Compare-and-set: only replaces the password if it is still currentHash,
+  // so two requests racing with the same reset token cannot both succeed.
+  replacePasswordIfUnchanged: (id, currentHash, newHash) =>
     UserModel.findOneAndUpdate(
-      { email },
-      { password },
+      { _id: id, password: currentHash },
+      { password: newHash },
       { returnDocument: "after" },
-    ),
+    ).select("-password"),
 
   deleteUserById: (id) => UserModel.findByIdAndDelete(id),
 };

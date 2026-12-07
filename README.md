@@ -62,7 +62,7 @@ Contributions are welcome. Issues labeled [good first issue](https://github.com/
 
 ## Authentication and profile behavior
 
-With the default settings in `.env.example`, sign-in sets an HTTP-only `access_token` cookie for 15 minutes, or 7 days when `isRemembered` is true. Access, verification, and password reset JWTs have separate purposes. Tokens issued without the current purpose claim are rejected and must be reissued.
+With the default settings in `.env.example`, sign-in sets an HTTP-only `access_token` cookie for 15 minutes, or 7 days when `isRemembered` is true. Access, verification, and password reset JWTs have separate purposes. Tokens issued without the current purpose claim are rejected and must be reissued. A password reset link works once: it is tied to the password at the time it was sent, so using it, or any other password change, makes it and every older link return 400.
 
 `PATCH /api/v1/users/{id}` requires the signed-in user to own the ID. It accepts `firstName`, `lastName`, `username`, and an uploaded `avatar`. Protected fields such as `password`, `email`, and `isEmailVerified` are rejected. User list, detail, and update responses exclude password hashes. Notification listing requires ownership of `{userId}`; marking a notification read only succeeds for its owner.
 
@@ -78,6 +78,6 @@ OTP verification checks expiry immediately and atomically consumes a matching OT
 
 Global middleware rejects MongoDB operator, dotted, and prototype field names and HTML markup in request bodies and query strings without assigning to Express 5's read-only `req.query`. It runs before route matching, so route parameters are not covered by this global check. Clients must still encode output when rendering text.
 
-Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit; excess requests return 429. Before production, restrict credentialed CORS to trusted origins, add CSRF protection, and decide whether user directory and detail reads should be limited further. Sign-out clears the cookie but does not revoke a copied JWT. Password reset tokens remain valid until expiry and are not single use. OTP and email endpoints need dedicated abuse limits. The `/health/details` response exposes configuration status to any valid account. Review these gaps in [SECURITY.md](SECURITY.md).
+Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit; excess requests return 429. Before production, restrict credentialed CORS to trusted origins, add CSRF protection, and decide whether user directory and detail reads should be limited further. Sign-out clears the cookie but does not revoke a copied JWT. OTP and email endpoints need dedicated abuse limits. The `/health/details` response exposes configuration status to any valid account. Review these gaps in [SECURITY.md](SECURITY.md).
 
 The API reference is in [swagger/api.swagger.yaml](swagger/api.swagger.yaml) and the [Postman collection](Generic%20Backend%20API.postman_collection.json).
