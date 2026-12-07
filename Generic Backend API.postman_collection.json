@@ -408,7 +408,7 @@
           "name": "Delete User",
           "request": {
             "method": "DELETE",
-            "description": "Requires an admin role, but tokens issued by this application have no role; normal signed-in users receive 403.",
+            "description": "Requires a signed-in user whose stored role is admin; other users receive 403. Roles are set directly in the database, not through the API.",
             "header": [
               {
                 "key": "Cookie",

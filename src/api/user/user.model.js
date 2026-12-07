@@ -40,6 +40,13 @@ const UserSchema = new Schema(
       type: Boolean,
       default: false,
     },
+    // Not settable through the API: signup and profile updates reject it.
+    // Promote a user directly in the database; see README.
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      default: "user",
+    },
     profilePicture: {
       type: String,
       trim: true,

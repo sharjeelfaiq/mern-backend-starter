@@ -263,6 +263,55 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
   );
 });
 
+test("user deletion requires the stored admin role", async () => {
+  const member = await makeUser("member@example.com");
+  const admin = await makeUser("admin@example.com");
+  const target = await makeUser("target@example.com");
+  await UserModel.updateOne({ _id: admin._id }, { role: "admin" });
+  const remove = (id, actor) =>
+    request(`/api/v1/users/${id}`, {
+      method: "DELETE",
+      cookie: authCookie(actor),
+    });
+
+  assert.equal(member.role, "user");
+  assert.equal((await remove(target.id, member)).status, 403);
+  assert.ok(await UserModel.exists({ _id: target._id }));
+
+  assert.equal((await remove(target.id, admin)).status, 204);
+  assert.equal(await UserModel.exists({ _id: target._id }), null);
+
+  // A demotion applies to tokens that were issued while the user was admin.
+  const adminCookie = authCookie(admin);
+  await UserModel.updateOne({ _id: admin._id }, { role: "user" });
+  const afterDemotion = await request(`/api/v1/users/${member.id}`, {
+    method: "DELETE",
+    cookie: adminCookie,
+  });
+  assert.equal(afterDemotion.status, 403);
+
+  // Signup and profile updates cannot set a role.
+  const signup = await request("/api/v1/auth/signup", {
+    method: "POST",
+    body: {
+      firstName: "Eve",
+      lastName: "Person",
+      email: "eve@example.com",
+      password: "password123",
+      role: "admin",
+    },
+  });
+  assert.equal(signup.status, 400);
+  assert.equal(await UserModel.exists({ email: "eve@example.com" }), null);
+  const promote = await request(`/api/v1/users/${member.id}`, {
+    method: "PATCH",
+    body: { role: "admin" },
+    cookie: authCookie(member),
+  });
+  assert.equal(promote.status, 400);
+  assert.equal((await UserModel.findById(member._id)).role, "user");
+});
+
 test("recovery tokens, OTP consumption, and delivery cleanup", async (t) => {
   const user = await makeUser("recovery@example.com");
   await t.test("JWT purposes and expiry", async () => {

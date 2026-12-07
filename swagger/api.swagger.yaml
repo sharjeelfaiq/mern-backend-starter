@@ -84,6 +84,11 @@ components:
         isEmailVerified:
           type: boolean
           example: false
+        role:
+          type: string
+          enum: [user, admin]
+          example: user
+          description: Set only directly in the database. Admins may delete users.
         profilePicture:
           type: string
           nullable: true
@@ -764,7 +769,7 @@ paths:
     delete:
       tags: [Users]
       summary: Delete a user
-      description: Requires an admin role, but tokens issued by this application contain only a user ID, so normal signed-in users receive 403.
+      description: Requires a signed-in user whose stored role is admin. The role is read from the database on each request, so other users receive 403. Roles cannot be set through the API; see the README.
       security:
         - cookieAuth: []
       parameters:
