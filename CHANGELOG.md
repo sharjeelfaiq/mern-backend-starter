@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Moved from Node.js 20 (end of life since April 2026) to Node.js 24 LTS: `.nvmrc` 24.23.0 (used by CI), Docker image `node:24.23-alpine`, `engines.node` `>=24.0.0`, and `@types/node` 24. README, CONTRIBUTING, CLAUDE.md, and the bug report form are updated.
 - Upgraded mongoose from 8.24.12 to 9.13.2 (9.0.0 to 9.12.1 have high-severity `sanitizeFilter` and `sanitizeProjection` bypasses). Repository updates now pass `returnDocument: "after"` instead of the deprecated `new: true` (same result, no deprecation warning; also supported by mongoose 8).
 - Upgraded nodemailer from 9.1.1 to 10.1.4. Its only breaking change is requiring Node.js 20 or newer; the transport settings in `src/lib/email.lib.js` need no changes.
 - Upgraded bcryptjs from 2.4.3 to 3.0.3. New hashes use the `$2b$` prefix; existing `$2a$` password hashes still verify (new test), and 2.4.3 can verify `$2b$` hashes if you roll back.

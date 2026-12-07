@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Requires Node.js 20.19+ (20.x) and npm 10+. Copy `.env.example` to `.env` before running the API; `src/config/env.config.js` validates required variables with envalid and exits the process if any is missing or invalid. `METRICS_TOKEN` and `ERROR_TRACKING_DSN` are optional.
+Requires Node.js 24+ and npm 10+. Copy `.env.example` to `.env` before running the API; `src/config/env.config.js` validates required variables with envalid and exits the process if any is missing or invalid. `METRICS_TOKEN` and `ERROR_TRACKING_DSN` are optional.
 
 ```bash
 npm run dev              # nodemon src/app.js
@@ -17,7 +17,7 @@ npm run test:coverage    # same under c8; fails below the line-coverage threshol
 docker compose up --build  # API + MongoDB + MailDev (fake SMTP), no external accounts
 ```
 
-CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm audit --audit-level=high`, lint, format:check, typecheck, and test:coverage on the Node version in `.nvmrc` (20.19.0). `.github/workflows/dep-check.yml` runs weekly (and on demand) to report `npm outdated` and `npm audit`.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm audit --audit-level=high`, lint, format:check, typecheck, and test:coverage on the Node version in `.nvmrc` (24.23.0). `.github/workflows/dep-check.yml` runs weekly (and on demand) to report `npm outdated` and `npm audit`.
 
 Tests use the built-in `node:test` runner. `scripts/run-tests.mjs` runs every `test/*.test.js` and fails if zero tests pass. `test/integration.test.js` drives the HTTP API with `mongodb-memory-server` (downloads a MongoDB binary on first run, or uses `MONGOMS_SYSTEM_BINARY`); other test files need no database and may stub repositories or models with `mock.method` or run an isolated HTTP app. Unit test files must `import "./helpers/env.js"` first, because env is parsed at import time. To run a subset, bypass the wrapper: `node --test --test-name-pattern="<pattern>" test/<file>.test.js`.
 
