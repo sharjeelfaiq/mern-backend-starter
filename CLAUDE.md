@@ -31,6 +31,8 @@ ESM-only Express 5 + Mongoose API. Internal imports use the `imports` map in `pa
 
 **Conventions to follow:**
 
+- Browser origins come from `src/config/origins.config.js`: `allowedOrigins` (`CORS_ORIGINS`, or `FRONTEND_URL` when empty) for CORS and Socket.io, and `trustedWriteOrigins` (adds `BACKEND_URL`) for the CSRF check `rejectUntrustedWrites` in global middleware, which returns 403 for `POST`/`PUT`/`PATCH`/`DELETE` from any other `Origin`.
+
 - Controllers and middleware wrap async handlers in `handlePromise` (`src/lib/promise.lib.js`), which logs and forwards errors to `next`. Throw `http-errors` (`createError(status, msg)`); the global error handler serializes them (stack included outside production).
 - Express 5's `req.query` is read-only — validate in place, never assign to it. Global validation runs before route matching, so it does not inspect `req.params` values.
 - Ownership/authorization uses `requireOwner("<param>")` and `verifyAuthRole(...)` from `src/middlewares/auth.middleware.js`. `verifyAuthRole` loads the user and checks the stored `role` (`user` or `admin`) on every request; access tokens carry no role. No API route sets `role`.
@@ -44,4 +46,4 @@ API docs: `swagger/api.swagger.yaml` (served at `/api-docs/`) and the Postman co
 
 ## Known gaps (documented in README.md / SECURITY.md)
 
-CORS currently reflects any origin with credentials, there is no CSRF protection or access-token revocation. `/health/details` exposes configuration status to any authenticated user. Keep SECURITY.md and README.md in sync if you change any of these behaviors.
+There is no access-token revocation. `/health/details` exposes configuration status to any authenticated user. Keep SECURITY.md and README.md in sync if you change any of these behaviors.

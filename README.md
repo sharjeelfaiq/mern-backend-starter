@@ -29,6 +29,13 @@ Keep the token private and use HTTPS or a trusted private network. Counters rese
 
 Server errors (HTTP 5xx) are logged and can also be forwarded to an error-tracking service. The API ships no vendor SDK: register a reporter with `setErrorReporter(fn)` from `src/lib/errorReporter.lib.js` (for example in `src/app.js`, wrapping Sentry) and it receives the error plus `{ status, method, path, dsn }` for every 5xx response. `dsn` is the optional `ERROR_TRACKING_DSN` setting, empty when unset. Without a registered reporter nothing is sent anywhere. A reporter that throws is logged and never changes the response. 4xx errors are not reported.
 
+### Browser origins (CORS and CSRF)
+
+Set `CORS_ORIGINS` to the comma-separated browser origins of your frontends, for example `https://app.example.com,https://admin.example.com`. When it is empty, only `FRONTEND_URL` is allowed. Each entry must be an `http` or `https` URL; anything else stops the API at startup.
+
+- **CORS:** only listed origins get CORS headers with credentials, so other sites cannot read API responses with a signed-in user's cookie. Socket.io uses the same list.
+- **CSRF:** `POST`, `PUT`, `PATCH`, and `DELETE` requests whose `Origin` header is not a listed origin or `BACKEND_URL` (so Swagger UI keeps working) get `403 Cross-site request blocked`. Requests without an `Origin` header, such as curl, Postman, and server-to-server calls, are allowed unless the browser marks them `Sec-Fetch-Site: cross-site`.
+
 ### Docker (no external accounts)
 
 ```bash
@@ -78,6 +85,6 @@ OTP verification checks expiry immediately and atomically consumes a matching OT
 
 Global middleware rejects MongoDB operator, dotted, and prototype field names and HTML markup in request bodies and query strings without assigning to Express 5's read-only `req.query`. It runs before route matching, so route parameters are not covered by this global check. Clients must still encode output when rendering text.
 
-Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit; excess requests return 429. Before production, restrict credentialed CORS to trusted origins, add CSRF protection, and decide whether user directory and detail reads should be limited further. Sign-out clears the cookie but does not revoke a copied JWT. OTP and email endpoints need dedicated abuse limits. The `/health/details` response exposes configuration status to any valid account. Review these gaps in [SECURITY.md](SECURITY.md).
+Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit; excess requests return 429. Before production, set `CORS_ORIGINS` (see above) and decide whether user directory and detail reads should be limited further. Sign-out clears the cookie but does not revoke a copied JWT. OTP and email endpoints need dedicated abuse limits. The `/health/details` response exposes configuration status to any valid account. Review these gaps in [SECURITY.md](SECURITY.md).
 
 The API reference is in [swagger/api.swagger.yaml](swagger/api.swagger.yaml) and the [Postman collection](Generic%20Backend%20API.postman_collection.json).

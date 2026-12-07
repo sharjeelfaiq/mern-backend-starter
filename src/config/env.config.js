@@ -13,6 +13,10 @@ const validators = {
   PORT: port({ devDefault: 8000 }),
 
   FRONTEND_URL: url({ desc: "Frontend URL" }),
+  CORS_ORIGINS: str({
+    default: "",
+    desc: "Comma-separated browser origins allowed to call the API with credentials; empty means FRONTEND_URL only",
+  }),
   BACKEND_URL: url({ desc: "Backend URL" }),
 
   DATABASE_URI: str({ desc: "MongoDB connection string" }),

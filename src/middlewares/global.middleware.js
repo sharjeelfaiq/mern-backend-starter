@@ -9,6 +9,7 @@ import cookieParser from "cookie-parser";
 import createError from "http-errors";
 
 import { env } from "#config/env.config.js";
+import { allowedOrigins, trustedWriteOrigins } from "#config/origins.config.js";
 import { logger } from "#lib/logger.lib.js";
 import { reportError } from "#lib/errorReporter.lib.js";
 import { getMetrics, requestMetrics } from "#lib/metrics.lib.js";
@@ -16,9 +17,34 @@ import { swaggerConfig } from "#config/swagger.config.js";
 
 const { NODE_ENV } = env;
 
+// Only listed origins get CORS headers. Other origins can still send simple
+// requests, but the browser will not let them read the response.
 const corsOptions = {
-  origin: true,
+  origin: (origin, callback) =>
+    callback(null, Boolean(origin) && allowedOrigins.includes(origin)),
   credentials: true,
+};
+
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+// CSRF protection. Browsers send Origin on cross-site POST, PUT, PATCH and
+// DELETE requests, so a state-changing request from an untrusted site is
+// refused before it reaches a route. Requests without Origin (curl, Postman,
+// server-to-server) are allowed unless the browser marks them cross-site.
+const rejectUntrustedWrites = (req, _res, next) => {
+  if (!UNSAFE_METHODS.has(req.method)) return next();
+
+  const origin = req.get("origin");
+  if (origin === undefined) {
+    if (req.get("sec-fetch-site") === "cross-site") {
+      throw createError(403, "Cross-site request blocked");
+    }
+    return next();
+  }
+  if (!trustedWriteOrigins.includes(origin)) {
+    throw createError(403, "Cross-site request blocked");
+  }
+  next();
 };
 
 const serializeError = (err, nodeEnv = NODE_ENV) => {
@@ -83,6 +109,7 @@ const applyGlobalMiddleware = (app, router) => {
   app.use(requestMetrics);
   app.use(morgan("dev"));
   app.use(cors(corsOptions));
+  app.use(rejectUntrustedWrites);
   app.use(cookieParser());
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
