@@ -312,6 +312,55 @@ test("user deletion requires the stored admin role", async () => {
   assert.equal((await UserModel.findById(member._id)).role, "user");
 });
 
+test("password reset links work once", async () => {
+  const owner = await makeUser("reset-once@example.com");
+  const requestLink = async () => {
+    const forgot = await request("/api/v1/auth/forgot-password", {
+      method: "POST",
+      body: { email: owner.email },
+    });
+    assert.equal(forgot.status, 200);
+    return sent.at(-1).options.resetToken;
+  };
+  const reset = (token, password) =>
+    request("/api/v1/auth/reset-password", {
+      method: "PATCH",
+      body: { token, password },
+    });
+  const signin = (password) =>
+    request("/api/v1/auth/signin", {
+      method: "POST",
+      body: { email: owner.email, password },
+    });
+
+  // Two links requested before either is used.
+  const first = await requestLink();
+  const second = await requestLink();
+
+  assert.equal((await reset(first, "first-new-pass")).status, 200);
+  assert.equal((await signin("first-new-pass")).status, 200);
+
+  // Reusing the link, or using the older unused one, fails.
+  const reused = await reset(first, "attacker-pass");
+  assert.equal(reused.status, 400);
+  assert.match(reused.body.message, /already been used/);
+  assert.equal((await reset(second, "attacker-pass")).status, 400);
+  assert.equal((await signin("first-new-pass")).status, 200);
+  assert.equal((await signin("attacker-pass")).status, 401);
+
+  // Two requests racing with the same link: exactly one succeeds.
+  const racing = await requestLink();
+  const statuses = (
+    await Promise.all([
+      reset(racing, "race-pass-a"),
+      reset(racing, "race-pass-b"),
+    ])
+  )
+    .map((r) => r.status)
+    .sort();
+  assert.deepEqual(statuses, [200, 400]);
+});
+
 test("recovery tokens, OTP consumption, and delivery cleanup", async (t) => {
   const user = await makeUser("recovery@example.com");
   await t.test("JWT purposes and expiry", async () => {

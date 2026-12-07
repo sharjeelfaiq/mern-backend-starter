@@ -34,7 +34,7 @@ ESM-only Express 5 + Mongoose API. Internal imports use the `imports` map in `pa
 - Controllers and middleware wrap async handlers in `handlePromise` (`src/lib/promise.lib.js`), which logs and forwards errors to `next`. Throw `http-errors` (`createError(status, msg)`); the global error handler serializes them (stack included outside production).
 - Express 5's `req.query` is read-only — validate in place, never assign to it. Global validation runs before route matching, so it does not inspect `req.params` values.
 - Ownership/authorization uses `requireOwner("<param>")` and `verifyAuthRole(...)` from `src/middlewares/auth.middleware.js`. `verifyAuthRole` loads the user and checks the stored `role` (`user` or `admin`) on every request; access tokens carry no role. No API route sets `role`.
-- JWTs have distinct purposes (access, email verification, password reset) — see `src/lib/token.lib.js`. The access token goes in an HTTP-only cookie (`COOKIE_NAME`), short or long expiry depending on `isRemembered`.
+- JWTs have distinct purposes (access, email verification, password reset) — see `src/lib/token.lib.js`. Password reset tokens carry a `pwd` claim (`passwordFingerprint` of the stored hash) and `resetPassword` updates with `replacePasswordIfUnchanged`, so each link works once. The access token goes in an HTTP-only cookie (`COOKIE_NAME`), short or long expiry depending on `isRemembered`.
 - Email goes through `src/lib/email.lib.js`, which exposes `setTestEmailSender` so tests stub delivery; HTML templates are in `src/views/`.
 - File uploads: multer + Cloudinary (`upload.middleware.js`, `cloudinary.lib.js`).
 - `src/lib/errorReporter.lib.js` lets a deployment register a 5xx error reporter (`setErrorReporter`); the global error handler calls it, and nothing is sent without one.
@@ -44,4 +44,4 @@ API docs: `swagger/api.swagger.yaml` (served at `/api-docs/`) and the Postman co
 
 ## Known gaps (documented in README.md / SECURITY.md)
 
-CORS currently reflects any origin with credentials, there is no CSRF protection or token revocation, and reset tokens are not single-use. `/health/details` exposes configuration status to any authenticated user. Keep SECURITY.md and README.md in sync if you change any of these behaviors.
+CORS currently reflects any origin with credentials, there is no CSRF protection or access-token revocation. `/health/details` exposes configuration status to any authenticated user. Keep SECURITY.md and README.md in sync if you change any of these behaviors.

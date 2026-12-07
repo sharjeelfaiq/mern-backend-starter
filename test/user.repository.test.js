@@ -78,18 +78,39 @@ test("email-keyed updates return the new document", async () => {
   await userRepository.updateUserByEmail("a@test.dev", {
     isEmailVerified: true,
   });
-  await userRepository.updateUserPasswordByEmail("a@test.dev", "hash");
 
   assert.deepEqual(update.mock.calls[0].arguments, [
     { email: "a@test.dev" },
     { isEmailVerified: true },
     { returnDocument: "after" },
   ]);
-  assert.deepEqual(update.mock.calls[1].arguments, [
-    { email: "a@test.dev" },
-    { password: "hash" },
+});
+
+test("replacePasswordIfUnchanged only updates while the old hash is stored", async () => {
+  const query = withSelect(null);
+  const update = mock.method(UserModel, "findOneAndUpdate", () => query);
+
+  const result = await userRepository.replacePasswordIfUnchanged(
+    "u1",
+    "old-hash",
+    "new-hash",
+  );
+
+  assert.equal(result, null);
+  assert.deepEqual(update.mock.calls[0].arguments, [
+    { _id: "u1", password: "old-hash" },
+    { password: "new-hash" },
     { returnDocument: "after" },
   ]);
+  assert.deepEqual(query.select.mock.calls[0].arguments, ["-password"]);
+});
+
+test("findUserWithPasswordById keeps the password hash", async () => {
+  const findById = mock.method(UserModel, "findById", async () => ({}));
+
+  await userRepository.findUserWithPasswordById("u1");
+
+  assert.deepEqual(findById.mock.calls[0].arguments, ["u1"]);
 });
 
 test("deleteUserById deletes by id", async () => {
