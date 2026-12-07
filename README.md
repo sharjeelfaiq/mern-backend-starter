@@ -66,12 +66,18 @@ With the default settings in `.env.example`, sign-in sets an HTTP-only `access_t
 
 `PATCH /api/v1/users/{id}` requires the signed-in user to own the ID. It accepts `firstName`, `lastName`, `username`, and an uploaded `avatar`. Protected fields such as `password`, `email`, and `isEmailVerified` are rejected. User list, detail, and update responses exclude password hashes. Notification listing requires ownership of `{userId}`; marking a notification read only succeeds for its owner.
 
+Users have a `role` of `user` (the default) or `admin`. `DELETE /api/v1/users/{id}` requires `admin`. The role is read from the database on each request, so promoting or demoting a user takes effect immediately, even for access tokens issued earlier. No API route can set a role: signup and profile updates reject a `role` field with 400. To make an admin, update the user in MongoDB, for example with `mongosh`:
+
+```js
+db.users.updateOne({ email: "admin@example.com" }, { $set: { role: "admin" } });
+```
+
 OTP verification checks expiry immediately and atomically consumes a matching OTP. A code can be used once. Failed signup mail delivery removes the newly created user; failed OTP mail delivery removes the newly created OTP.
 
 ## Security notes
 
 Global middleware rejects MongoDB operator, dotted, and prototype field names and HTML markup in request bodies and query strings without assigning to Express 5's read-only `req.query`. It runs before route matching, so route parameters are not covered by this global check. Clients must still encode output when rendering text.
 
-Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit; excess requests return 429. Before production, restrict credentialed CORS to trusted origins, add CSRF protection, and decide whether user directory and detail reads should be limited further. Sign-out clears the cookie but does not revoke a copied JWT. Password reset tokens remain valid until expiry and are not single use. The role guard on user deletion expects an admin role, but issued access tokens have no role. OTP and email endpoints need dedicated abuse limits. The `/health/details` response exposes configuration status to any valid account. Review these gaps in [SECURITY.md](SECURITY.md).
+Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit; excess requests return 429. Before production, restrict credentialed CORS to trusted origins, add CSRF protection, and decide whether user directory and detail reads should be limited further. Sign-out clears the cookie but does not revoke a copied JWT. Password reset tokens remain valid until expiry and are not single use. OTP and email endpoints need dedicated abuse limits. The `/health/details` response exposes configuration status to any valid account. Review these gaps in [SECURITY.md](SECURITY.md).
 
 The API reference is in [swagger/api.swagger.yaml](swagger/api.swagger.yaml) and the [Postman collection](Generic%20Backend%20API.postman_collection.json).

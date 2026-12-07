@@ -1,5 +1,6 @@
 import createError from "http-errors";
 
+import { userRepository } from "#api/user/user.repository.js";
 import { env } from "#config/env.config.js";
 import { handlePromise } from "#lib/promise.lib.js";
 import { verifyToken } from "#lib/token.lib.js";
@@ -25,11 +26,16 @@ export const requireOwner = (paramName) => (req, _res, next) => {
   next();
 };
 
+// Reads the role from the database on each request, so a promotion or
+// demotion takes effect immediately and access tokens carry no role.
 export const verifyAuthRole = (authorizedRole) =>
   handlePromise(async (req, _, next) => {
-    if (!req.user) throw createError(401, "Authentication required.");
+    if (!req.user?.id) throw createError(401, "Authentication required.");
 
-    if (req.user.role !== authorizedRole)
+    const user = await userRepository.findUserById(req.user.id);
+    if (!user) throw createError(401, "Authentication required.");
+
+    if (user.role !== authorizedRole)
       throw createError(403, `Access denied: ${authorizedRole} role required.`);
 
     next();
