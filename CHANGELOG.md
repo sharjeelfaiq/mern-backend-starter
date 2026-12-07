@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed a flaky metrics test: it read `/metrics` before the previous response's `finish` event had recorded the 500, which failed on slow CI runners. It now polls briefly.
 - Password reset links now work once (#60). A reset token carries a keyed fingerprint of the stored password hash, so after it is used, or after any other password change, it and every older link return 400. The update is a compare-and-set on the old hash, so two concurrent uses of one link cannot both succeed. Reset links sent before this change no longer work; request a new one. `updateUserPasswordByEmail` is replaced by `replacePasswordIfUnchanged`.
 - Fixed user deletion being impossible: `verifyAuthRole("admin")` checked a role that access tokens never carried, so every request got 403 (#61). Users now have a `role` field (`user` by default, or `admin`), and `verifyAuthRole` reads it from the database on each request, so demotions apply immediately. No API route sets a role; the README shows how to promote a user in MongoDB. User responses now include `role`.
 - Moved from Node.js 20 (end of life since April 2026) to Node.js 24 LTS: `.nvmrc` 24.23.0 (used by CI), Docker image `node:24.23-alpine`, `engines.node` `>=24.0.0`, and `@types/node` 24. README, CONTRIBUTING, CLAUDE.md, and the bug report form are updated.
