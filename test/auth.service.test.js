@@ -102,6 +102,25 @@ test("signin issues an access token for a verified user", async () => {
   assert.equal(verifyToken(result.token).id, "u1");
 });
 
+test("signin accepts a $2a$ hash stored by bcryptjs 2.x", async () => {
+  // Generated with bcryptjs 2.4.3; users created before the 3.x upgrade
+  // have hashes in this format and must still be able to sign in.
+  const legacyHash =
+    "$2a$04$RplQfoeEa2SQHQKinm0cq.y71vIrzcT4fGhZu4vLm5MbY9zPd.Q4.";
+  mock.method(userRepository, "findUserByEmailOrUsername", async () => ({
+    _id: "u1",
+    password: legacyHash,
+    firstName: "Ada",
+    lastName: "L",
+    isEmailVerified: true,
+  }));
+  const signin = (p) =>
+    authService.signin({ email: "a@test.dev", password: p });
+
+  assert.equal(verifyToken((await signin("Passw0rd!")).token).id, "u1");
+  await assert.rejects(signin("wrong"), { status: 401 });
+});
+
 test("signOut requires a valid access token", async () => {
   await assert.rejects(authService.signOut(), { status: 400 });
   await assert.rejects(authService.signOut("garbage"), { status: 401 });
