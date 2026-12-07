@@ -65,12 +65,22 @@ test("metrics require the operator token and count requests and errors", async (
     401,
   );
   assert.equal((await request("/boom")).status, 500);
-  const response = await request("/metrics", {
-    headers: { authorization: "Bearer unit-metrics-secret" },
-  });
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("cache-control"), "no-store");
-  const metrics = await response.json();
+  // Metrics are recorded on the response's "finish" event, which can run
+  // after the client already has the response. Poll briefly so a slow CI
+  // runner does not read /metrics before /boom is counted.
+  const readMetrics = async () => {
+    const response = await request("/metrics", {
+      headers: { authorization: "Bearer unit-metrics-secret" },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    return response.json();
+  };
+  let metrics = await readMetrics();
+  for (let i = 0; i < 40 && metrics.errors.server < 1; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    metrics = await readMetrics();
+  }
   assert.equal(metrics.errors.client >= 2, true);
   assert.equal(metrics.errors.server >= 1, true);
   assert.equal(
