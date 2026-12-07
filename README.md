@@ -1,5 +1,7 @@
 # MERN Backend Starter
 
+[![CI](https://github.com/sharjeelfaiq/mern-backend-starter-javascript/actions/workflows/ci.yml/badge.svg)](https://github.com/sharjeelfaiq/mern-backend-starter-javascript/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
 Express 5 and MongoDB starter API with cookie based JWT authentication, email verification, password recovery, notifications, Cloudinary avatar uploads, and Swagger UI.
 
 ## Setup
@@ -49,6 +51,14 @@ npm run test:coverage   # runs the tests under c8 and fails below 80% line cover
 Tests use `mongodb-memory-server` and may download a MongoDB binary on the first run. If the download is unavailable, set `MONGOMS_SYSTEM_BINARY` to the path of a compatible local `mongod` executable before running tests. They set their own test environment, use port 0, and stub email delivery. The test command fails if no test succeeds. Every test file except `test/integration.test.js` is a unit test that mocks repositories, models, or the database connection and needs no database; `test/integration.test.js` exercises the HTTP API against an in-memory MongoDB. CI runs `npm ci`, `npm audit --audit-level=high`, lint, format check, typecheck, and the tests with the coverage gate on the Node version in `.nvmrc`. A separate weekly workflow (`.github/workflows/dep-check.yml`, also runnable manually) writes `npm outdated` and `npm audit` summaries to the job log and fails when a high-severity advisory is found.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and [CHANGELOG.md](CHANGELOG.md) for changes in this checkout.
+
+## Contributing
+
+Contributions are welcome. Issues labeled [good first issue](https://github.com/sharjeelfaiq/mern-backend-starter-javascript/labels/good%20first%20issue) and [help wanted](https://github.com/sharjeelfaiq/mern-backend-starter-javascript/labels/help%20wanted) are good places to start. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)
 
 ## Authentication and profile behavior
 

@@ -1,8 +1,27 @@
 {
-  "name": "backend",
+  "name": "mern-backend-starter-javascript",
   "version": "1.0.0",
+  "description": "Express 5 and MongoDB starter API with cookie based JWT authentication, email verification, password recovery, notifications, Cloudinary avatar uploads, and Swagger UI.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sharjeelfaiq/mern-backend-starter-javascript.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sharjeelfaiq/mern-backend-starter-javascript/issues"
+  },
+  "homepage": "https://github.com/sharjeelfaiq/mern-backend-starter-javascript#readme",
+  "keywords": [
+    "express",
+    "mongodb",
+    "mongoose",
+    "jwt",
+    "authentication",
+    "starter",
+    "boilerplate",
+    "rest-api"
+  ],
   "type": "module",
-  "license": "ISC",
   "main": "src/app.js",
   "scripts": {
     "dev": "nodemon src/app.js",
@@ -61,5 +80,9 @@
     "multer-storage-cloudinary": {
       "cloudinary": "$cloudinary"
     }
+  },
+  "allowScripts": {
+    "@scarf/scarf@1.4.0": true,
+    "mongodb-memory-server@10.4.1": true
   }
 }
