@@ -18,7 +18,7 @@ export const notificationRepository = {
     return NotificationModel.findOneAndUpdate(
       { _id: notificationId, user: userId },
       { $set: { read } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).exec();
   },
 };

@@ -27,17 +27,21 @@ export const userRepository = {
 
   updateUserById: (id, userData) =>
     UserModel.findByIdAndUpdate(id, userData, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }).select("-password"),
 
   updateUserByEmail: (email, userData) =>
     UserModel.findOneAndUpdate({ email }, userData, {
-      new: true,
+      returnDocument: "after",
     }),
 
   updateUserPasswordByEmail: (email, password) =>
-    UserModel.findOneAndUpdate({ email }, { password }, { new: true }),
+    UserModel.findOneAndUpdate(
+      { email },
+      { password },
+      { returnDocument: "after" },
+    ),
 
   deleteUserById: (id) => UserModel.findByIdAndDelete(id),
 };

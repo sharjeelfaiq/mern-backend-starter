@@ -59,7 +59,7 @@
     "http-errors": "^2.0.0",
     "joi": "^17.13.6",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.24.1",
+    "mongoose": "^9.13.2",
     "morgan": "^1.10.0",
     "multer": "^2.2.0",
     "multer-storage-cloudinary": "^4.0.0",
