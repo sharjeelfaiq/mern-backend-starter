@@ -8,6 +8,7 @@ import {
   verifyToken,
 } from "#lib/token.lib.js";
 import { sendEmail } from "#lib/email.lib.js";
+import { disconnectUser } from "#server/sockets.js";
 import { userRepository } from "../user/user.repository.js";
 
 const { BACKEND_URL, FRONTEND_URL } = env;
@@ -131,7 +132,12 @@ export const authService = {
     // Ends every session of this user. Tokens issued before revocation
     // existed carry no version and are already rejected.
     if (Number.isInteger(decoded.tv)) {
-      await userRepository.revokeAccessTokens(decoded.id, decoded.tv);
+      const result = await userRepository.revokeAccessTokens(
+        decoded.id,
+        decoded.tv,
+      );
+      // Open sockets were authenticated with a token that is now revoked.
+      if (result?.modifiedCount) disconnectUser(decoded.id);
     }
 
     return {
@@ -213,6 +219,7 @@ export const authService = {
     );
     // Another request with the same token changed the password first.
     if (!isUpdated) throw usedOrStale();
+    disconnectUser(existingUser._id);
 
     return {
       status: true,

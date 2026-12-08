@@ -42,10 +42,26 @@ ESM-only Express 5 + Mongoose API. Internal imports use the `imports` map in `pa
 - Email goes through `src/lib/email.lib.js`, which exposes `setTestEmailSender` so tests stub delivery; HTML templates are in `src/views/`.
 - File uploads: multer + Cloudinary (`upload.middleware.js`, `cloudinary.lib.js`).
 - `src/lib/errorReporter.lib.js` lets a deployment register a 5xx error reporter (`setErrorReporter`); the global error handler calls it, and nothing is sent without one.
-- `src/server/sockets.js` holds the socket.io setup.
+- `src/server/sockets.js` holds the Socket.io setup. `src/app.js` calls `createSocketServer(httpServer)`; connections are authenticated with `authenticateAccessToken` (shared with `verifyAccessToken`) and refused for disallowed `Origin`s. Each socket joins the room `user:<id>`. Use `emitToUser`/`disconnectUser` (no-ops when Socket.io is not running, as in most tests); `notificationService.notify` saves and pushes a notification. Tests use `socket.io-client` (`test/sockets.test.js`) and stop the server with `closeSocketServer()`.
 
 API docs: `swagger/api.swagger.yaml` (served at `/api-docs/`) and the Postman collection; update both when changing endpoints. Operator metrics use `METRICS_TOKEN` rather than the access cookie and return in-memory aggregate counts only.
 
 ## Known gaps (documented in README.md / SECURITY.md)
 
 `/health/details` exposes configuration status to any authenticated user. Keep SECURITY.md and README.md in sync if you change any of these behaviors.
+
+## CodeGraph and Graphify
+
+Use CodeGraph and Graphify as complementary tools.
+
+- CodeGraph: Primary tool for code navigation, symbol discovery, dependency tracing, implementation, debugging, refactoring, and change impact analysis.
+- Graphify: Primary tool for architectural understanding, documentation, business requirements, and cross-domain project knowledge.
+
+1. Prefer CodeGraph for routine coding tasks.
+2. Consult Graphify when broader project context is required.
+3. Use both for complex tasks involving architectural or cross-component changes.
+4. Avoid querying both tools for equivalent information.
+5. Verify graph-derived information against actual source files before modifying code.
+6. Ensure relevant indexes are current.
+7. Fall back to native search and file-reading tools when graph information is incomplete.
+8. Never treat graph output as a substitute for testing or source-code verification.
