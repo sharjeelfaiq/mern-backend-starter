@@ -1,6 +1,6 @@
 # MERN Backend Starter
 
-[![CI](https://github.com/sharjeelfaiq/mern-backend-starter-javascript/actions/workflows/ci.yml/badge.svg)](https://github.com/sharjeelfaiq/mern-backend-starter-javascript/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![CI](https://github.com/sharjeelfaiq/mern-backend-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/sharjeelfaiq/mern-backend-starter/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
 Express 5 and MongoDB starter API with cookie based JWT authentication, email verification, password recovery, notifications, Cloudinary avatar uploads, and Swagger UI.
 
@@ -75,7 +75,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and [CHANGE
 
 ## Contributing
 
-Contributions are welcome. Issues labeled [good first issue](https://github.com/sharjeelfaiq/mern-backend-starter-javascript/labels/good%20first%20issue) and [help wanted](https://github.com/sharjeelfaiq/mern-backend-starter-javascript/labels/help%20wanted) are good places to start. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
+Contributions are welcome. Issues labeled [good first issue](https://github.com/sharjeelfaiq/mern-backend-starter/labels/good%20first%20issue) and [help wanted](https://github.com/sharjeelfaiq/mern-backend-starter/labels/help%20wanted) are good places to start. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
