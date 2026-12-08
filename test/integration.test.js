@@ -90,7 +90,7 @@ after(async () => {
 
 const request = async (
   path,
-  { method = "GET", body, cookie, authorization } = {},
+  { method = "GET", body, form, cookie, authorization } = {},
 ) => {
   const response = await fetch(`${base}${path}`, {
     method,
@@ -99,7 +99,8 @@ const request = async (
       ...(cookie ? { cookie } : {}),
       ...(authorization ? { authorization } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    // fetch sets the multipart content type and boundary for FormData.
+    body: form ?? (body ? JSON.stringify(body) : undefined),
   });
   const text = await response.text();
   return {
@@ -295,6 +296,61 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
       );
     },
   );
+});
+
+test("multipart profile updates check the owner, the avatar, and the text fields", async () => {
+  const owner = await makeUser("uploader@example.com");
+  const other = await makeUser("bystander@example.com");
+  const cookie = authCookie(owner);
+  const png = (bytes = 16) =>
+    new Blob([new Uint8Array(bytes)], { type: "image/png" });
+  const form = (fields, file) => {
+    const data = new FormData();
+    for (const [key, value] of Object.entries(fields)) data.append(key, value);
+    if (file) data.append("avatar", file, "avatar.png");
+    return data;
+  };
+  const patch = (id, data) =>
+    request(`/api/v1/users/${id}`, { method: "PATCH", form: data, cookie });
+
+  const updated = await patch(owner.id, form({ firstName: "Uploaded" }, png()));
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.data.firstName, "Uploaded");
+
+  // Uploading to someone else's profile is refused before the file is read.
+  const foreign = await patch(other.id, form({ firstName: "X" }, png()));
+  assert.equal(foreign.status, 403);
+
+  // The old client-chosen upload folder field is not accepted.
+  const named = await patch(owner.id, form({ user: other.id }, png()));
+  assert.equal(named.status, 400);
+
+  // Global validation cannot see multipart fields, so the upload
+  // middleware applies the same rules.
+  const html = await patch(owner.id, form({ firstName: "<b>bold</b>" }));
+  assert.equal(html.status, 400);
+  assert.match(html.body.message, /HTML markup/);
+  const unsafe = await patch(owner.id, form({ $where: "1" }));
+  assert.equal(unsafe.status, 400);
+  assert.match(unsafe.body.message, /Unsafe request field name/);
+
+  const svg = new Blob(["<svg/>"], { type: "image/svg+xml" });
+  const wrongType = await patch(owner.id, form({}, svg));
+  assert.equal(wrongType.status, 400);
+  assert.match(wrongType.body.message, /JPEG, PNG, or WebP/);
+
+  const tooLarge = await patch(owner.id, form({}, png(5 * 1024 * 1024 + 1)));
+  assert.equal(tooLarge.status, 413);
+  assert.match(tooLarge.body.message, /5 MB or smaller/);
+
+  const extraFile = form({});
+  extraFile.append("document", png(), "document.png");
+  assert.equal((await patch(owner.id, extraFile)).status, 400);
+
+  const stored = await UserModel.findById(owner._id);
+  assert.equal(stored?.firstName, "Uploaded");
+  const untouched = await UserModel.findById(other._id);
+  assert.equal(untouched?.firstName, "Test");
 });
 
 test("health details are for operators with the metrics token, not for users", async () => {
