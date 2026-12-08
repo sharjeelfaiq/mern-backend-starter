@@ -2,3 +2,7 @@ node_modules
 coverage
 
 .env
+
+# Local code-graph indexes (CodeGraph, Graphify)
+.codegraph/
+graphify-out/
