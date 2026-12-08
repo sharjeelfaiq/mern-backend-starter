@@ -117,7 +117,8 @@ const makeUser = async (email) =>
     isEmailVerified: true,
   });
 
-const authCookie = (user) => `access_token=${generateToken(user._id)}`;
+const authCookie = (user) =>
+  `access_token=${generateToken(user._id, false, "access", { tv: user.tokenVersion ?? 0 })}`;
 
 test("HTTP smoke, global validation, and access cookies", async (t) => {
   await t.test("health and docs", async () => {
@@ -362,6 +363,88 @@ test("password reset links work once", async () => {
     .map((r) => r.status)
     .sort();
   assert.deepEqual(statuses, [200, 400]);
+});
+
+test("sign-out and password reset revoke access tokens", async () => {
+  const owner = await makeUser("revoke@example.com");
+  const signin = async (password = "password123") => {
+    const result = await request("/api/v1/auth/signin", {
+      method: "POST",
+      body: { email: owner.email, password },
+    });
+    assert.equal(result.status, 200);
+    return result.cookie.split(";")[0];
+  };
+  const read = async (cookie) =>
+    (await request(`/api/v1/users/${owner._id}`, { cookie })).status;
+  const signout = (cookie) =>
+    request("/api/v1/auth/signout", { method: "POST", cookie });
+
+  // Sign-out ends every session, including a copy of the cookie and
+  // another device.
+  const laptop = await signin();
+  const phone = await signin();
+  assert.equal(await read(laptop), 200);
+  const profile = await request(`/api/v1/users/${owner._id}`, {
+    cookie: laptop,
+  });
+  assert.equal(JSON.stringify(profile.body).includes("tokenVersion"), false);
+  assert.equal((await signout(laptop)).status, 200);
+  assert.equal(await read(laptop), 401);
+  assert.equal(await read(phone), 401);
+  const ended = await request(`/api/v1/users/${owner._id}`, {
+    cookie: phone,
+  });
+  assert.match(ended.body.message, /sign in again/);
+
+  // A revoked token cannot sign out the newer session.
+  const fresh = await signin();
+  assert.equal((await signout(laptop)).status, 200);
+  assert.equal(await read(fresh), 200);
+
+  // A password reset ends existing sessions; the new password signs in.
+  await request("/api/v1/auth/forgot-password", {
+    method: "POST",
+    body: { email: owner.email },
+  });
+  const reset = await request("/api/v1/auth/reset-password", {
+    method: "PATCH",
+    body: { token: sent.at(-1).options.resetToken, password: "after-reset" },
+  });
+  assert.equal(reset.status, 200);
+  assert.equal(await read(fresh), 401);
+  assert.equal(await read(await signin("after-reset")), 200);
+
+  // Tokens issued before revocation existed carry no version.
+  assert.equal(await read(`access_token=${generateToken(owner._id)}`), 401);
+
+  // Deleting the user ends their sessions.
+  const cookie = await signin("after-reset");
+  await UserModel.deleteOne({ _id: owner._id });
+  assert.equal(await read(cookie), 401);
+});
+
+test("users stored before tokenVersion existed can sign in and out", async () => {
+  const legacy = await makeUser("legacy-session@example.com");
+  await UserModel.collection.updateOne(
+    { _id: legacy._id },
+    { $unset: { tokenVersion: "" } },
+  );
+  const signin = await request("/api/v1/auth/signin", {
+    method: "POST",
+    body: { email: legacy.email, password: "password123" },
+  });
+  const cookie = signin.cookie.split(";")[0];
+  const read = async () =>
+    (await request(`/api/v1/users/${legacy._id}`, { cookie })).status;
+  assert.equal(await read(), 200);
+  assert.equal(
+    (await request("/api/v1/auth/signout", { method: "POST", cookie })).status,
+    200,
+  );
+  assert.equal(await read(), 401);
+  const stored = await UserModel.collection.findOne({ _id: legacy._id });
+  assert.equal(stored.tokenVersion, 1);
 });
 
 test("recovery tokens, OTP consumption, and delivery cleanup", async (t) => {

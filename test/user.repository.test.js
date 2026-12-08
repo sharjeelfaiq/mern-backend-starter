@@ -40,7 +40,8 @@ test("findUserByEmail looks up by email", async () => {
 });
 
 test("findUserByEmailOrUsername only includes the supplied conditions", async () => {
-  const findOne = mock.method(UserModel, "findOne", async () => null);
+  const query = withSelect(null);
+  const findOne = mock.method(UserModel, "findOne", () => query);
 
   await userRepository.findUserByEmailOrUsername({ email: "a@test.dev" });
   await userRepository.findUserByEmailOrUsername({ username: "ada" });
@@ -56,6 +57,37 @@ test("findUserByEmailOrUsername only includes the supplied conditions", async ()
     $or: [{ username: "ada" }],
   });
   assert.equal(findOne.mock.calls[2].arguments[0].$or.length, 2);
+  // Sign-in needs the token version to put in the access token.
+  assert.deepEqual(query.select.mock.calls[0].arguments, ["+tokenVersion"]);
+});
+
+test("findUserForAuth adds tokenVersion and hides the password", async () => {
+  const query = withSelect(null);
+  const findById = mock.method(UserModel, "findById", () => query);
+
+  await userRepository.findUserForAuth("u1");
+
+  assert.deepEqual(findById.mock.calls[0].arguments, ["u1"]);
+  assert.deepEqual(query.select.mock.calls[0].arguments, [
+    "+tokenVersion -password",
+  ]);
+});
+
+test("revokeAccessTokens raises only the version the token carries", async () => {
+  const updateOne = mock.method(UserModel, "updateOne", async () => ({}));
+
+  await userRepository.revokeAccessTokens("u1", 3);
+  // Version 0 also matches users stored before tokenVersion existed.
+  await userRepository.revokeAccessTokens("u1", 0);
+
+  assert.deepEqual(updateOne.mock.calls[0].arguments, [
+    { _id: "u1", tokenVersion: 3 },
+    { $inc: { tokenVersion: 1 } },
+  ]);
+  assert.deepEqual(updateOne.mock.calls[1].arguments[0], {
+    _id: "u1",
+    tokenVersion: { $in: [0, null] },
+  });
 });
 
 test("updateUserById validates, returns the new document and hides the password", async () => {
@@ -99,7 +131,7 @@ test("replacePasswordIfUnchanged only updates while the old hash is stored", asy
   assert.equal(result, null);
   assert.deepEqual(update.mock.calls[0].arguments, [
     { _id: "u1", password: "old-hash" },
-    { password: "new-hash" },
+    { $set: { password: "new-hash" }, $inc: { tokenVersion: 1 } },
     { returnDocument: "after" },
   ]);
   assert.deepEqual(query.select.mock.calls[0].arguments, ["-password"]);

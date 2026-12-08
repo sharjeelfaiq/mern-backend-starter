@@ -36,6 +36,7 @@ ESM-only Express 5 + Mongoose API. Internal imports use the `imports` map in `pa
 - Controllers and middleware wrap async handlers in `handlePromise` (`src/lib/promise.lib.js`), which logs and forwards errors to `next`. Throw `http-errors` (`createError(status, msg)`); the global error handler serializes them (stack included outside production).
 - Express 5's `req.query` is read-only — validate in place, never assign to it. Global validation runs before route matching, so it does not inspect `req.params` values.
 - Ownership/authorization uses `requireOwner("<param>")` and `verifyAuthRole(...)` from `src/middlewares/auth.middleware.js`. `verifyAuthRole` loads the user and checks the stored `role` (`user` or `admin`) on every request; access tokens carry no role. No API route sets `role`.
+- Access tokens carry `tv`, the user's `tokenVersion` when issued (`select: false` on the model; read it with `findUserForAuth`). `verifyAccessToken` loads the user on every request and returns 401 when the user is gone or the version differs. Sign-out (`revokeAccessTokens`) and password reset (`replacePasswordIfUnchanged`) raise it, ending all of the user's sessions. Tests that build an access cookie must pass `{ tv: user.tokenVersion ?? 0 }` to `generateToken`.
 - JWTs have distinct purposes (access, email verification, password reset) — see `src/lib/token.lib.js`. Password reset tokens carry a `pwd` claim (`passwordFingerprint` of the stored hash) and `resetPassword` updates with `replacePasswordIfUnchanged`, so each link works once. The access token goes in an HTTP-only cookie (`COOKIE_NAME`), short or long expiry depending on `isRemembered`.
 - Per-route rate limits come from `src/middlewares/rateLimit.middleware.js`: `emailSendLimit()` (per IP and lowercased `req.body.email`) and `attemptLimit()` (per IP). Call the factory once per route so each route counts separately. Counts live in memory; tests call `resetRateLimits()`, and `test/integration.test.js` raises the limits through `RATE_LIMIT_*` env. `TRUST_PROXY` sets Express `trust proxy`, which decides `req.ip`.
 - Email goes through `src/lib/email.lib.js`, which exposes `setTestEmailSender` so tests stub delivery; HTML templates are in `src/views/`.
@@ -47,4 +48,4 @@ API docs: `swagger/api.swagger.yaml` (served at `/api-docs/`) and the Postman co
 
 ## Known gaps (documented in README.md / SECURITY.md)
 
-There is no access-token revocation. `/health/details` exposes configuration status to any authenticated user. Keep SECURITY.md and README.md in sync if you change any of these behaviors.
+`/health/details` exposes configuration status to any authenticated user. Keep SECURITY.md and README.md in sync if you change any of these behaviors.
