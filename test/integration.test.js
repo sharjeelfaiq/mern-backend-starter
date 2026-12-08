@@ -39,6 +39,9 @@ before(async () => {
     CLOUDINARY_API_KEY: "test",
     CLOUDINARY_API_SECRET: "test",
     METRICS_TOKEN: "integration-metrics-secret",
+    // Every request here comes from 127.0.0.1; rate limits have their own tests.
+    RATE_LIMIT_EMAIL_MAX: "1000",
+    RATE_LIMIT_ATTEMPT_MAX: "1000",
   });
   const [
     { app, httpServer },

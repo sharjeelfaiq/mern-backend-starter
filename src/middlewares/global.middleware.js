@@ -106,6 +106,9 @@ const validateRequestData = (req, _res, next) => {
 };
 
 const applyGlobalMiddleware = (app, router) => {
+  // req.ip (used by the rate limits) comes from X-Forwarded-For only when
+  // TRUST_PROXY says how many proxies sit in front of the API.
+  app.set("trust proxy", env.TRUST_PROXY);
   app.use(requestMetrics);
   app.use(morgan("dev"));
   app.use(cors(corsOptions));
