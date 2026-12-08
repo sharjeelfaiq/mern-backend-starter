@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet.
+- Fixed startup failures ending with exit code 0. If the database cannot be reached or the port is in use, the API now logs "Startup failed: ..." and exits with code 1, so supervisors such as Docker `restart: on-failure` restart it. Before, the logger caught the error and the process ended with code 0, or kept running without listening when the port was taken.
 
 ## 3.0.0 (2026-12-08)
 

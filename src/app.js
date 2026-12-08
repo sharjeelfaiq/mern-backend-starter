@@ -4,7 +4,6 @@ import { router } from "#api/index.js";
 import { env } from "#config/env.config.js";
 import { logger } from "#lib/logger.lib.js";
 import { app, httpServer } from "#server/app.js";
-import { handlePromise } from "#lib/promise.lib.js";
 import { connectDatabase } from "#lib/database.lib.js";
 import { applyGlobalMiddleware } from "#middlewares/global.middleware.js";
 import { createSocketServer } from "#server/sockets.js";
@@ -32,7 +31,16 @@ const RUNTIME_INFO = {
   environment: NODE_ENV ?? "development",
 };
 
-handlePromise(async () => {
+// A failed start ends the process with exit code 1, so a supervisor (for
+// example Docker `restart: on-failure`) sees it and can restart the API.
+// The logger handles uncaught exceptions without exiting, so a thrown error
+// alone would leave the process to end with code 0, or keep running.
+const exitOnStartupError = (error) => {
+  logger.error(`Startup failed: ${error.message}`);
+  process.exit(1);
+};
+
+const start = async () => {
   await connectDatabase();
 
   applyGlobalMiddleware(app, router);
@@ -42,7 +50,10 @@ handlePromise(async () => {
     res.json({ status: "OK" });
   });
 
+  // For example, the port is already in use.
+  httpServer.once("error", exitOnStartupError);
   httpServer.listen(PORT ?? 8000, async () => {
+    httpServer.off("error", exitOnStartupError);
     const ip = getNetworkIP();
 
     logger.info(`
@@ -55,4 +66,6 @@ handlePromise(async () => {
     ➜  Network: ${ip ? `http://${ip}:${PORT ?? 8000}` : "Not available"}
 `);
   });
-})();
+};
+
+start().catch(exitOnStartupError);
