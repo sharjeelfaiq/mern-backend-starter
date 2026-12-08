@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Renamed the default database from `mern-backend-starter` to `express-mongodb-starter` in `.env.example` and `docker-compose.yml`. An existing local setup keeps its data in the old database. To keep it, leave `DATABASE_URI` as it was in your `.env`, or copy the data: `mongodump --db mern-backend-starter --archive | mongorestore --archive --nsFrom "mern-backend-starter.*" --nsTo "express-mongodb-starter.*"`.
 - Fixed email template text. The OTP email said "4-digit code", but codes have 6 digits. The verification success email had a "What's Next?" box about text-to-speech tools and pricing plans, left over from another project; it is removed. The placeholder brand "App Service" and the fixed year "2025" are replaced by `${APP_NAME}` and `${YEAR}`, which `sendEmail` fills in every template. New optional `APP_NAME` setting (default "Express MongoDB Starter"); set it to your product name.
 - Added `AGENTS.md` with guidance for AI coding agents (CodeGraph and Graphify use; the same section is in `CLAUDE.md`). Stopped tracking the local `.codegraph/` index and ignored it and `graphify-out/` in `.gitignore`; both are rebuilt per machine.
 - Renamed the repository and package to `express-mongodb-starter` (was `mern-backend-starter`). Updated `package.json` (`name`, `repository`, `bugs`, `homepage`), `package-lock.json`, the README title, badge, and links, and the issue templates. GitHub redirects the old URLs. The default database name in `.env.example` and `docker-compose.yml` is unchanged, so existing setups keep their data.
