@@ -17,7 +17,6 @@ export const userService = {
   /** @returns {Promise<{ message: string, data: unknown[] }>} */
   getAll: async () => {
     const users = await userRepository.findAllUsers();
-    if (!users.length) throw createError(404, "Users not found");
     return {
       message: "Users retrieved successfully",
       data: users,

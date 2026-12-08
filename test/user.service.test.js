@@ -7,14 +7,14 @@ import { userService } from "#api/user/user.service.js";
 
 afterEach(() => mock.restoreAll());
 
-test("getAll returns users and 404s when there are none", async () => {
+test("getAll returns users and an empty list when there are none", async () => {
   const find = mock.method(userRepository, "findAllUsers", async () => [
     { _id: "1" },
   ]);
   assert.equal((await userService.getAll()).data.length, 1);
 
   find.mock.mockImplementation(async () => []);
-  await assert.rejects(userService.getAll(), { status: 404 });
+  assert.deepEqual((await userService.getAll()).data, []);
 });
 
 test("getById returns the user or 404s", async () => {
