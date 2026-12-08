@@ -133,6 +133,14 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
   await t.test("health and docs", async () => {
     assert.equal((await request("/health")).status, 200);
     assert.equal((await request("/health/details")).status, 401);
+    assert.equal(
+      (
+        await request("/health/details", {
+          authorization: "Bearer integration-metrics-secret",
+        })
+      ).status,
+      200,
+    );
     assert.equal((await request("/api-docs/")).status, 200);
     assert.equal((await request("/health?%24where=x")).status, 400);
     assert.equal(
@@ -204,7 +212,7 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
       else assert.doesNotMatch(refresh, /Max-Age|Expires/);
       assert.equal(
         (
-          await request("/health/details", {
+          await request(`/api/v1/users/${user.id}`, {
             cookie: cookiePair(result, "access_token"),
           })
         ).status,
@@ -287,6 +295,26 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
       );
     },
   );
+});
+
+test("health details are for operators with the metrics token, not for users", async () => {
+  const admin = await makeUser("health-admin@example.com");
+  await UserModel.updateOne({ _id: admin._id }, { role: "admin" });
+  const details = (options) => request("/health/details", options);
+
+  // A signed-in user, even an admin, cannot read deployment details.
+  assert.equal((await details({ cookie: authCookie(admin) })).status, 401);
+  assert.equal(
+    (await details({ authorization: "Bearer wrong-token" })).status,
+    401,
+  );
+
+  const allowed = await details({
+    authorization: "Bearer integration-metrics-secret",
+  });
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.body.data.database.status, "healthy");
+  assert.equal(allowed.body.data.configured.jwt, true);
 });
 
 test("user list is admin only; user details are for the owner or an admin", async () => {
@@ -626,8 +654,11 @@ test("recovery tokens, OTP consumption, and delivery cleanup", async (t) => {
     );
     const reset = sent.at(-1).options.resetToken;
     assert.equal(
-      (await request("/health/details", { cookie: `access_token=${reset}` }))
-        .status,
+      (
+        await request(`/api/v1/users/${user.id}`, {
+          cookie: `access_token=${reset}`,
+        })
+      ).status,
       401,
     );
     for (const token of [

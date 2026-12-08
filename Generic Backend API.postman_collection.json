@@ -26,10 +26,11 @@
           "name": "Check Detailed Health",
           "request": {
             "method": "GET",
+            "description": "Operators only: needs the METRICS_TOKEN bearer token. Returns 404 when METRICS_TOKEN is not configured.",
             "header": [
               {
-                "key": "Cookie",
-                "value": "access_token={{ACCESS_TOKEN}}",
+                "key": "Authorization",
+                "value": "Bearer {{METRICS_TOKEN}}",
                 "type": "text"
               }
             ],

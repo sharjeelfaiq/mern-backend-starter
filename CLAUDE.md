@@ -44,11 +44,11 @@ ESM-only Express 5 + Mongoose API. Internal imports use the `imports` map in `pa
 - `src/lib/errorReporter.lib.js` lets a deployment register a 5xx error reporter (`setErrorReporter`); the global error handler calls it, and nothing is sent without one.
 - `src/server/sockets.js` holds the Socket.io setup. `src/app.js` calls `createSocketServer(httpServer)`; connections are authenticated with `authenticateAccessToken` (shared with `verifyAccessToken`) and refused for disallowed `Origin`s. Each socket joins the room `user:<id>`. Use `emitToUser`/`disconnectUser` (no-ops when Socket.io is not running, as in most tests); `notificationService.notify` saves and pushes a notification. Tests use `socket.io-client` (`test/sockets.test.js`) and stop the server with `closeSocketServer()`.
 
-API docs: `swagger/api.swagger.yaml` (served at `/api-docs/`) and the Postman collection; update both when changing endpoints. Operator metrics use `METRICS_TOKEN` rather than the access cookie and return in-memory aggregate counts only.
+API docs: `swagger/api.swagger.yaml` (served at `/api-docs/`) and the Postman collection; update both when changing endpoints. Operator routes (`/metrics`, `/health/details`) use `requireOperatorToken` from `src/lib/metrics.lib.js`: the `METRICS_TOKEN` bearer token rather than the access cookie (404 when it is not configured, 401 when it is wrong). Metrics return in-memory aggregate counts only.
 
 ## Known gaps (documented in README.md / SECURITY.md)
 
-`/health/details` exposes configuration status to any authenticated user. Keep SECURITY.md and README.md in sync if you change any of these behaviors.
+None open. If you find one, document it in README.md and SECURITY.md, list it here, and keep the three in sync.
 
 ## CodeGraph and Graphify
 

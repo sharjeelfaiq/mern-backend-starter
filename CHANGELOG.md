@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Breaking:** `GET /health/details` is now for operators only (#62). It needs the `METRICS_TOKEN` bearer token, like `/metrics`, and returns 404 when `METRICS_TOKEN` is not set and 401 without the right token. Before, any signed-in user could read the deployment's database status, URLs, and which services are configured. **Action needed:** monitoring that called it with an access cookie must send `Authorization: Bearer <METRICS_TOKEN>` instead.
 - Fixed startup failures ending with exit code 0. If the database cannot be reached or the port is in use, the API now logs "Startup failed: ..." and exits with code 1, so supervisors such as Docker `restart: on-failure` restart it. Before, the logger caught the error and the process ended with code 0, or kept running without listening when the port was taken.
 
 ## 3.0.0 (2026-12-08)

@@ -47,11 +47,17 @@ const isAuthorized = (authorization) => {
   return timingSafeEqual(expected, supplied);
 };
 
-const getMetrics = (req, res) => {
+// Operator-only routes (/metrics, /health/details) need
+// `Authorization: Bearer <METRICS_TOKEN>`. Without a configured token they
+// answer 404; with a missing or wrong token, 401. Answers are never cached.
+const requireOperatorToken = (req, res, next) => {
   res.set("Cache-Control", "no-store");
   if (!env.METRICS_TOKEN) return res.sendStatus(404);
   if (!isAuthorized(req.get("authorization"))) return res.sendStatus(401);
+  next();
+};
 
+const sendMetrics = (res) => {
   const series = [...requests.values()].map((item) => ({ ...item }));
   res.json({
     uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
@@ -67,4 +73,7 @@ const getMetrics = (req, res) => {
   });
 };
 
-export { requestMetrics, getMetrics };
+const getMetrics = (req, res) =>
+  requireOperatorToken(req, res, () => sendMetrics(res));
+
+export { requestMetrics, getMetrics, requireOperatorToken };
