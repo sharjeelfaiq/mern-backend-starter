@@ -26,6 +26,20 @@ export const requireOwner = (paramName) => (req, _res, next) => {
   next();
 };
 
+// Lets through the user named by the route parameter, or a user whose
+// stored role is `role` (read from the database, like verifyAuthRole).
+export const requireOwnerOrRole = (paramName, role) =>
+  handlePromise(async (req, _, next) => {
+    if (!req.user?.id) throw createError(401, "Authentication required.");
+    if (String(req.user.id) === String(req.params[paramName])) return next();
+
+    const user = await userRepository.findUserById(req.user.id);
+    if (!user) throw createError(401, "Authentication required.");
+    if (user.role !== role) throw createError(403, "Access denied.");
+
+    next();
+  });
+
 // Reads the role from the database on each request, so a promotion or
 // demotion takes effect immediately and access tokens carry no role.
 export const verifyAuthRole = (authorizedRole) =>

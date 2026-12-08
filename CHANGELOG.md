@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet.
+- **Breaking:** limited who can read user records. `GET /api/v1/users` now requires the `admin` role (others get 403). `GET /api/v1/users/{id}` returns the signed-in user's own record, or any user for an admin; other users get 403. A user's email and `role` are no longer visible to other regular users. New middleware `requireOwnerOrRole(param, role)`. **Action needed:** frontends that listed users or showed other users' profiles for regular users must change, or call these endpoints as an admin.
 
 ## 1.0.0 (2026-12-08)
 

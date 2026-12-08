@@ -325,6 +325,7 @@
           "name": "List Users",
           "request": {
             "method": "GET",
+            "description": "Requires a signed-in user whose stored role is admin; other users receive 403.",
             "header": [
               {
                 "key": "Cookie",
@@ -344,6 +345,7 @@
           "name": "Get User",
           "request": {
             "method": "GET",
+            "description": "Returns the signed-in user's own record, or any user for an admin; other users receive 403.",
             "header": [
               {
                 "key": "Cookie",

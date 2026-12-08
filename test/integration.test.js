@@ -227,8 +227,13 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
       });
       assert.equal(updated.status, 200);
       assert.equal(updated.body.data.firstName, "Updated");
-      for (const path of ["/api/v1/users", `/api/v1/users/${user.id}`]) {
-        const result = await request(path, { cookie });
+      const lister = await makeUser("lister@example.com");
+      await UserModel.updateOne({ _id: lister._id }, { role: "admin" });
+      for (const [path, viewer] of [
+        ["/api/v1/users", lister],
+        [`/api/v1/users/${user.id}`, user],
+      ]) {
+        const result = await request(path, { cookie: authCookie(viewer) });
         assert.equal(result.status, 200);
         assert.doesNotMatch(JSON.stringify(result.body), /password/);
       }
@@ -261,6 +266,43 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
       );
     },
   );
+});
+
+test("user list is admin only; user details are for the owner or an admin", async () => {
+  const member = await makeUser("reader@example.com");
+  const other = await makeUser("readee@example.com");
+  const admin = await makeUser("reads-all@example.com");
+  await UserModel.updateOne({ _id: admin._id }, { role: "admin" });
+  const read = (path, actor) =>
+    request(`/api/v1/users${path}`, { cookie: authCookie(actor) });
+
+  // A regular user cannot list users or read someone else.
+  assert.equal((await read("", member)).status, 403);
+  assert.equal((await read(`/${other.id}`, member)).status, 403);
+
+  // A user reads their own record, including their role.
+  const own = await read(`/${member.id}`, member);
+  assert.equal(own.status, 200);
+  assert.equal(own.body.data.email, member.email);
+  assert.equal(own.body.data.role, "user");
+
+  // An admin lists everyone and reads anyone, roles included.
+  const list = await read("", admin);
+  assert.equal(list.status, 200);
+  const listed = list.body.data.find((u) => u.email === other.email);
+  assert.equal(listed.role, "user");
+  const detail = await read(`/${other.id}`, admin);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.data.role, "user");
+  assert.equal(
+    (await read(`/${new mongoose.Types.ObjectId()}`, admin)).status,
+    404,
+  );
+
+  // A demoted admin loses access at once.
+  await UserModel.updateOne({ _id: admin._id }, { role: "user" });
+  assert.equal((await read("", admin)).status, 403);
+  assert.equal((await read(`/${other.id}`, admin)).status, 403);
 });
 
 test("user deletion requires the stored admin role", async () => {
