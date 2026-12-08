@@ -1,6 +1,5 @@
 import { v2 as cloudinary } from "cloudinary";
 import createError from "http-errors";
-import { CloudinaryStorage } from "multer-storage-cloudinary";
 
 import { env } from "#config/env.config.js";
 
@@ -22,6 +21,7 @@ export const AVATAR_FORMATS = ["jpg", "png", "webp"];
  * request body, so a user can only replace their own avatar. Each user has
  * one avatar: a new upload overwrites it and clears the cached copy.
  * @param {{ user?: { id?: unknown } }} req
+ * @returns {import("cloudinary").UploadApiOptions}
  */
 export const avatarUploadParams = (req) => {
   const userId = req.user?.id;
@@ -37,7 +37,22 @@ export const avatarUploadParams = (req) => {
   };
 };
 
-export const storage = new CloudinaryStorage({
-  cloudinary,
-  params: avatarUploadParams,
-});
+/**
+ * Uploads an avatar buffer to the signed-in user's Cloudinary folder. The
+ * upload is deferred until every validation has passed, so a request that
+ * later fails never replaces the stored avatar.
+ * @param {{ user?: { id?: unknown } }} req
+ * @param {Buffer} buffer
+ * @returns {Promise<string>} the uploaded image's secure URL
+ */
+export const uploadAvatar = (req, buffer) =>
+  new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      avatarUploadParams(req),
+      (error, result) => {
+        if (error) return reject(createError(502, "Avatar upload failed"));
+        resolve(result.secure_url);
+      },
+    );
+    uploadStream.end(buffer);
+  });

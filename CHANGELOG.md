@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed multipart profile updates uploading the avatar before validating the request (#109). A PATCH with a valid image plus a field that is not allowed, such as `email`, used to upload the image to Cloudinary — replacing the sender's own avatar — and then return 400 without updating the user record. The upload middleware now parses the form into memory, checks the unsafe-key rules and the editable fields, and only then uploads the image, so a rejected request no longer changes anything, regardless of where the image appears in the form.
 - `GET /api/v1/users` now returns 200 with an empty list when there are no users, instead of 404 (#106). Clients that relied on the 404 should treat an empty array as "no users".
 
 ## 4.0.0 (2026-12-08)

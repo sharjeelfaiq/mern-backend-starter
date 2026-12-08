@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { after, before, mock, test } from "node:test";
+import { PassThrough } from "node:stream";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import { v2 as cloudinary } from "cloudinary";
 
 let mongo;
 let server;
@@ -14,6 +16,8 @@ let SessionModel;
 let setTestEmailSender;
 let generateToken;
 let sent = [];
+
+after(() => mock.restoreAll());
 
 before(async () => {
   mongo = await MongoMemoryServer.create();
@@ -313,9 +317,30 @@ test("multipart profile updates check the owner, the avatar, and the text fields
   const patch = (id, data) =>
     request(`/api/v1/users/${id}`, { method: "PATCH", form: data, cookie });
 
+  // The upload itself is mocked: the middleware may only call it after every
+  // field check has passed, so a rejected request must never reach it.
+  const uploads = mock.method(
+    cloudinary.uploader,
+    "upload_stream",
+    (options, callback) => {
+      const stream = new PassThrough();
+      setImmediate(() =>
+        callback(null, {
+          secure_url: "https://res.cloudinary.com/test/users/avatar",
+        }),
+      );
+      return stream;
+    },
+  );
+
   const updated = await patch(owner.id, form({ firstName: "Uploaded" }, png()));
   assert.equal(updated.status, 200);
   assert.equal(updated.body.data.firstName, "Uploaded");
+  assert.equal(
+    updated.body.data.profilePicture,
+    "https://res.cloudinary.com/test/users/avatar",
+    "the uploaded image is stored after validation passes",
+  );
 
   // Uploading to someone else's profile is refused before the file is read.
   const foreign = await patch(other.id, form({ firstName: "X" }, png()));
@@ -346,6 +371,26 @@ test("multipart profile updates check the owner, the avatar, and the text fields
   const extraFile = form({});
   extraFile.append("document", png(), "document.png");
   assert.equal((await patch(owner.id, extraFile)).status, 400);
+
+  // A non-editable text field rejects the request before the avatar is
+  // uploaded — whether the field comes before or after the file.
+  const uploadCount = uploads.mock.callCount();
+  const badLast = await patch(
+    owner.id,
+    form({ email: "spoof@example.com" }, png()),
+  );
+  assert.equal(badLast.status, 400);
+  assert.match(badLast.body.message, /non-editable/);
+  const avatarFirst = form({}, png());
+  avatarFirst.append("email", "spoof@example.com");
+  const badFirst = await patch(owner.id, avatarFirst);
+  assert.equal(badFirst.status, 400);
+  assert.match(badFirst.body.message, /non-editable/);
+  assert.equal(
+    uploads.mock.callCount(),
+    uploadCount,
+    "a rejected request never uploads, no matter the field order",
+  );
 
   const stored = await UserModel.findById(owner._id);
   assert.equal(stored?.firstName, "Uploaded");
