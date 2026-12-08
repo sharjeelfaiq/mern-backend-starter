@@ -4,6 +4,9 @@
 
 - **Breaking:** `GET /health/details` is now for operators only (#62). It needs the `METRICS_TOKEN` bearer token, like `/metrics`, and returns 404 when `METRICS_TOKEN` is not set and 401 without the right token. Before, any signed-in user could read the deployment's database status, URLs, and which services are configured. **Action needed:** monitoring that called it with an access cookie must send `Authorization: Bearer <METRICS_TOKEN>` instead.
 - Fixed startup failures ending with exit code 0. If the database cannot be reached or the port is in use, the API now logs "Startup failed: ..." and exits with code 1, so supervisors such as Docker `restart: on-failure` restart it. Before, the logger caught the error and the process ended with code 0, or kept running without listening when the port was taken.
+- Fixed the open code scanning and Dependabot alerts (#97). The CI workflow's `GITHUB_TOKEN` can now only read the repository. New npm `overrides` make every copy of `glob` use ^15.0.2 and every copy of `minimatch` 7 or later use ^11.0.11, which patch advisories in the versions pulled in by `swagger-jsdoc`, `c8`, and `eslint`. `nodemon` keeps `minimatch` 3.1.5, which is not affected.
+- Fixed `npm install` blocking the `mongodb-memory-server` install script (#98). `allowScripts` still named 10.4.1 after the upgrade to 11.3.0. The script downloads the MongoDB binary ahead of time; without it, the first test run downloaded it instead.
+- Changed CONTRIBUTING.md to match the `main` branch rules: CI must pass before merge, and a maintainer reviews each pull request.
 
 ## 3.0.0 (2026-12-08)
 
