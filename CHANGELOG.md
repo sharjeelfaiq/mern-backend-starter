@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet.
+- Renamed the repository and package to `mern-backend-starter` (was `mern-backend-starter-javascript`). Updated `package.json` (`name`, `repository`, `bugs`, `homepage`), `package-lock.json`, README links and badges, and the issue templates. GitHub redirects the old URLs.
 
 ## 1.0.0 (2026-12-08)
 
