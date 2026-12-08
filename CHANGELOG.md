@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added per-route rate limits on top of the global limit. `POST /auth/forgot-password`, `POST /otp/send`, and `POST /email/send-verification-email` allow 5 requests per 15 minutes per IP and email; `POST /auth/signin`, `PATCH /auth/reset-password`, and `POST /otp/verify` allow 10 per 15 minutes per IP. Over the limit they return 429 with a JSON message, `RateLimit`/`RateLimit-Policy` headers, and `Retry-After`. New optional settings: `RATE_LIMIT_WINDOW_MINUTES`, `RATE_LIMIT_EMAIL_MAX`, `RATE_LIMIT_ATTEMPT_MAX`, and `TRUST_PROXY` (Express `trust proxy` hop count, default 0). Counts are kept in memory per process. **Action needed:** behind a load balancer or reverse proxy, set `TRUST_PROXY` (usually 1), or all clients share one limit.
 - Renamed the repository and package to `mern-backend-starter` (was `mern-backend-starter-javascript`). Updated `package.json` (`name`, `repository`, `bugs`, `homepage`), `package-lock.json`, README links and badges, and the issue templates. GitHub redirects the old URLs.
 
 ## 1.0.0 (2026-12-08)

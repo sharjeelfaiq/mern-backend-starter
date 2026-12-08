@@ -1,7 +1,18 @@
 import dotenv from "dotenv";
-import { cleanEnv, str, port, url, bool } from "envalid";
+import { cleanEnv, str, port, url, bool, makeValidator } from "envalid";
 
 dotenv.config();
+
+const wholeNumber = (min) =>
+  makeValidator((input) => {
+    const value = Number(input);
+    if (!Number.isInteger(value) || value < min) {
+      throw new Error(`Expected a whole number of at least ${min}`);
+    }
+    return value;
+  });
+const positiveInt = wholeNumber(1);
+const nonNegativeInt = wholeNumber(0);
 
 const validators = {
   NODE_ENV: str({
@@ -18,6 +29,20 @@ const validators = {
     desc: "Comma-separated browser origins allowed to call the API with credentials; empty means FRONTEND_URL only",
   }),
   BACKEND_URL: url({ desc: "Backend URL" }),
+  TRUST_PROXY: nonNegativeInt({
+    default: 0,
+    desc: "Number of reverse proxies in front of the API; 0 trusts none",
+  }),
+
+  RATE_LIMIT_WINDOW_MINUTES: positiveInt({ default: 15 }),
+  RATE_LIMIT_EMAIL_MAX: positiveInt({
+    default: 5,
+    desc: "Requests per window, per IP and email, on routes that send email",
+  }),
+  RATE_LIMIT_ATTEMPT_MAX: positiveInt({
+    default: 10,
+    desc: "Requests per window, per IP, on sign-in, password reset, and OTP verify",
+  }),
 
   DATABASE_URI: str({ desc: "MongoDB connection string" }),
 

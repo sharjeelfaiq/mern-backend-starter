@@ -36,6 +36,20 @@ Set `CORS_ORIGINS` to the comma-separated browser origins of your frontends, for
 - **CORS:** only listed origins get CORS headers with credentials, so other sites cannot read API responses with a signed-in user's cookie. Socket.io uses the same list.
 - **CSRF:** `POST`, `PUT`, `PATCH`, and `DELETE` requests whose `Origin` header is not a listed origin or `BACKEND_URL` (so Swagger UI keeps working) get `403 Cross-site request blocked`. Requests without an `Origin` header, such as curl, Postman, and server-to-server calls, are allowed unless the browser marks them `Sec-Fetch-Site: cross-site`.
 
+### Rate limits
+
+Every request that reaches the global limiter counts toward 100 requests per 15 minutes per IP. Six routes also have their own, stricter limits:
+
+| Routes                                                                                | Default limit                                | Counted per               |
+| ------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------- |
+| `POST /auth/forgot-password`, `POST /otp/send`, `POST /email/send-verification-email` | 5 per 15 minutes (`RATE_LIMIT_EMAIL_MAX`)    | IP and email (lowercased) |
+| `POST /auth/signin`, `PATCH /auth/reset-password`, `POST /otp/verify`                 | 10 per 15 minutes (`RATE_LIMIT_ATTEMPT_MAX`) | IP                        |
+
+Each route counts on its own, and `RATE_LIMIT_WINDOW_MINUTES` sets the window for all six. Over the limit, the API answers 429 with a JSON `message`, `RateLimit` and `RateLimit-Policy` headers, and `Retry-After`.
+
+- **Counts are kept in memory.** They reset when the process restarts, and each instance counts on its own. If you run more than one instance, use a shared store such as Redis (see the `store` option of `express-rate-limit`).
+- **Behind a proxy, set `TRUST_PROXY`** to the number of proxies in front of the API (usually 1). With the default 0, the API ignores `X-Forwarded-For`, so a client cannot fake its IP, but every client behind a proxy shares one IP and one limit. Never set it higher than the real number of proxies: clients could then pick their own IP.
+
 ### Docker (no external accounts)
 
 ```bash
@@ -85,6 +99,6 @@ OTP verification checks expiry immediately and atomically consumes a matching OT
 
 Global middleware rejects MongoDB operator, dotted, and prototype field names and HTML markup in request bodies and query strings without assigning to Express 5's read-only `req.query`. It runs before route matching, so route parameters are not covered by this global check. Clients must still encode output when rendering text.
 
-Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit; excess requests return 429. Before production, set `CORS_ORIGINS` (see above) and decide whether user directory and detail reads should be limited further. Sign-out clears the cookie but does not revoke a copied JWT. OTP and email endpoints need dedicated abuse limits. The `/health/details` response exposes configuration status to any valid account. Review these gaps in [SECURITY.md](SECURITY.md).
+Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit, and sign-in, password recovery, OTP, and verification email routes have stricter limits (see [Rate limits](#rate-limits)); excess requests return 429. Before production, set `CORS_ORIGINS` and `TRUST_PROXY` (see above) and decide whether user directory and detail reads should be limited further. Sign-out clears the cookie but does not revoke a copied JWT. The `/health/details` response exposes configuration status to any valid account. Review these gaps in [SECURITY.md](SECURITY.md).
 
 The API reference is in [swagger/api.swagger.yaml](swagger/api.swagger.yaml) and the [Postman collection](Generic%20Backend%20API.postman_collection.json).
