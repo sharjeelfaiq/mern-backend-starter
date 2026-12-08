@@ -709,7 +709,8 @@ paths:
   /api/v1/users:
     get:
       tags: [Users]
-      summary: List users
+      summary: List users (admin only)
+      description: Requires a signed-in user whose stored role is admin. Other users receive 403.
       security:
         - cookieAuth: []
       responses:
@@ -721,12 +722,15 @@ paths:
                 $ref: "#/components/schemas/UserListResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
   /api/v1/users/{id}:
     get:
       tags: [Users]
-      summary: Get a user by ID
+      summary: Get a user by ID (the user or an admin)
+      description: A signed-in user can read their own record. An admin can read any user. Anyone else receives 403, whether or not the ID exists.
       security:
         - cookieAuth: []
       parameters:
@@ -740,6 +744,8 @@ paths:
                 $ref: "#/components/schemas/UserResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     patch:
