@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Upgraded `envalid` from 8 to 9 (#108). Envalid 9 needs Node 22 or later, which this project already requires. The custom `makeValidator` helpers keep the same shape, so `src/config/env.config.js` is unchanged; startup still exits with a message that names every missing or invalid variable.
+
 ## 4.0.0 (2026-12-08)
 
 - **Breaking:** `GET /health/details` is now for operators only (#96, closes #62). It needs the `METRICS_TOKEN` bearer token, like `/metrics`, and returns 404 when `METRICS_TOKEN` is not set and 401 without the right token. Before, any signed-in user could read the deployment's database status, URLs, and which services are configured. **Action needed:** monitoring that called it with an access cookie must send `Authorization: Bearer <METRICS_TOKEN>` instead.
