@@ -11,6 +11,7 @@
 - Fixed the open code scanning and Dependabot alerts (#97). The CI workflow's `GITHUB_TOKEN` can now only read the repository. New npm `overrides` make every copy of `glob` use ^15.0.2 and every copy of `minimatch` 7 or later use ^11.0.11, which patch advisories in the versions pulled in by `swagger-jsdoc`, `c8`, and `eslint`. `nodemon` keeps `minimatch` 3.1.5, which is not affected.
 - Fixed `npm install` blocking the `mongodb-memory-server` install script (#98). `allowScripts` still named 10.4.1 after the upgrade to 11.3.0. The script downloads the MongoDB binary ahead of time; without it, the first test run downloaded it instead.
 - Changed CONTRIBUTING.md to match the `main` branch rules: CI must pass before merge, and a maintainer reviews each pull request.
+- Upgraded `joi` from 17.13.6 to 18.3.2 (#102). Joi 18 needs Node 20 or later, which this project already requires. No schema changes or client-visible error message changes were needed; the existing `*.dto.js` schemas and `validateDto` keep working as before.
 
 ## 3.0.0 (2026-12-08)
 
