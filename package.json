@@ -1,6 +1,6 @@
 {
   "name": "mern-backend-starter",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Express 5 and MongoDB starter API with cookie based JWT authentication, email verification, password recovery, notifications, Cloudinary avatar uploads, and Swagger UI.",
   "license": "MIT",
   "repository": {
