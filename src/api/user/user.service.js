@@ -1,12 +1,6 @@
 import createError from "http-errors";
-import path, { dirname } from "path";
-import { fileURLToPath } from "url";
 
-import { deleteFile } from "#lib/file.lib.js";
 import { userRepository } from "./user.repository.js";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 
 /**
  * @param {{ avatar?: Array<{ path?: string, filename?: string }> } | undefined} files
@@ -67,15 +61,6 @@ export const userService = {
       ),
       ...(profilePicture ? { profilePicture } : {}),
     };
-
-    if (updateData.profilePicture && existingUser.profilePicture) {
-      const oldProfilePicturePath = path.join(
-        __dirname,
-        "../../../public",
-        existingUser.profilePicture,
-      );
-      deleteFile(oldProfilePicturePath);
-    }
 
     const updatedUser = await userRepository.updateUserById(id, updateData);
     if (!updatedUser) throw createError(500, "User update failed");

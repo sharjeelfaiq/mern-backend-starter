@@ -13,6 +13,7 @@ import { logger } from "#lib/logger.lib.js";
 import { reportError } from "#lib/errorReporter.lib.js";
 import { getMetrics, requestMetrics } from "#lib/metrics.lib.js";
 import { globalLimit } from "#middlewares/rateLimit.middleware.js";
+import { rejectUnsafeKeys } from "#middlewares/validation.middleware.js";
 import { swaggerConfig } from "#config/swagger.config.js";
 
 const { NODE_ENV } = env;
@@ -79,25 +80,8 @@ const invalidPromiseHandler = (req, res) => {
   res.status(404).json({ message: "Endpoint not found" });
 };
 
-// Express 5 exposes req.query as a getter. Validate in place instead of
-// assigning to it (as the legacy sanitizers do).
-const rejectUnsafeKeys = (value) => {
-  if (typeof value === "string" && /<[^>]*>/.test(value)) {
-    throw createError(400, "HTML markup is not allowed in request data");
-  }
-  if (!value || typeof value !== "object") return;
-  for (const [key, child] of Object.entries(value)) {
-    if (
-      key.startsWith("$") ||
-      key.includes(".") ||
-      ["__proto__", "constructor", "prototype"].includes(key)
-    ) {
-      throw createError(400, "Unsafe request field name");
-    }
-    rejectUnsafeKeys(child);
-  }
-};
-
+// Multipart bodies are parsed later, by the upload middleware, which runs
+// the same check on them.
 const validateRequestData = (req, _res, next) => {
   rejectUnsafeKeys(req.body);
   rejectUnsafeKeys(req.query);

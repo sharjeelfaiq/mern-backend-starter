@@ -789,7 +789,7 @@ paths:
     patch:
       tags: [Users]
       summary: Update a user
-      description: Only the signed-in owner may update firstName, lastName, username, or avatar. Protected fields are rejected and the response excludes the password hash. Avatar uploads are limited to 5 MB and require Cloudinary credentials.
+      description: "Only the signed-in owner may update firstName, lastName, username, or avatar. Protected fields are rejected and the response excludes the password hash. The avatar must be a JPEG, PNG, or WebP image of 5 MB or less, and uploads require Cloudinary credentials. It is stored in the signed-in user's own folder, and a new upload replaces the old one. Multipart text fields follow the same rules as JSON bodies: HTML markup and unsafe field names are rejected with 400."
       security:
         - cookieAuth: []
       parameters:
@@ -842,6 +842,12 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "413":
+          description: The avatar is larger than 5 MB.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "500":
           $ref: "#/components/responses/InternalServerError"
     delete:
