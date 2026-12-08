@@ -466,9 +466,10 @@ paths:
   /health/details:
     get:
       tags: [Health]
-      summary: Check detailed system health
+      summary: Check detailed system health (operators only)
+      description: Requires the METRICS_TOKEN bearer token, like /metrics. A signed-in user, even an admin, cannot read it. Unauthorized requests return plain text, not the shared JSON error schema.
       security:
-        - cookieAuth: []
+        - metricsBearer: []
       responses:
         "200":
           description: Detailed system health.
@@ -477,7 +478,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/DetailedHealthResponse"
         "401":
-          $ref: "#/components/responses/Unauthorized"
+          description: METRICS_TOKEN is configured, but the bearer token is missing or incorrect.
+        "404":
+          description: METRICS_TOKEN is not configured.
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /metrics:

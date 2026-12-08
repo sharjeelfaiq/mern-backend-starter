@@ -17,7 +17,7 @@ The server connects to MongoDB before listening. API routes are under `/api/v1`;
 
 ### Operator metrics
 
-Set `METRICS_TOKEN` in `.env` to a strong random value to enable `GET /metrics` when running the API directly. Docker Compose loads `.env.example` for the API service and leaves metrics disabled unless its environment is overridden. The endpoint returns in-process request counts and total durations grouped by HTTP method, route template, and status, plus 4xx and 5xx totals. It requires an `Authorization: Bearer <METRICS_TOKEN>` header; without a configured token it returns 404, and without the correct token it returns 401. For example:
+Set `METRICS_TOKEN` in `.env` to a strong random value to enable `GET /metrics` when running the API directly. Docker Compose loads `.env.example` for the API service and leaves metrics disabled unless its environment is overridden. The endpoint returns in-process request counts and total durations grouped by HTTP method, route template, and status, plus 4xx and 5xx totals. It requires an `Authorization: Bearer <METRICS_TOKEN>` header; without a configured token it returns 404, and without the correct token it returns 401. `GET /health/details` (database status, memory, URLs, and which services are configured) uses the same token and answers the same way; a signed-in user cannot read it. For example:
 
 ```bash
 curl -H "Authorization: Bearer $METRICS_TOKEN" http://localhost:8000/metrics
@@ -125,6 +125,6 @@ Like the rate limits, rooms live in one process. If you run more than one instan
 
 Global middleware rejects MongoDB operator, dotted, and prototype field names and HTML markup in request bodies and query strings without assigning to Express 5's read-only `req.query`. It runs before route matching, so route parameters are not covered by this global check. Clients must still encode output when rendering text.
 
-Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit, and sign-in, password recovery, OTP, and verification email routes have stricter limits (see [Rate limits](#rate-limits)); excess requests return 429. Before production, set `CORS_ORIGINS` and `TRUST_PROXY` (see above). The `/health/details` response exposes configuration status to any valid account. Review these gaps in [SECURITY.md](SECURITY.md).
+Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit, and sign-in, password recovery, OTP, and verification email routes have stricter limits (see [Rate limits](#rate-limits)); excess requests return 429. Before production, set `CORS_ORIGINS` and `TRUST_PROXY` (see above). Review [SECURITY.md](SECURITY.md) before deploying.
 
 The API reference is in [swagger/api.swagger.yaml](swagger/api.swagger.yaml) and the [Postman collection](Generic%20Backend%20API.postman_collection.json).
