@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet.
+- Added access-token revocation. Users have a `tokenVersion` (hidden from API responses), and access tokens carry the value they were issued with (`tv`). `verifyAccessToken` now loads the user on every request and returns 401 "Your session has ended. Please sign in again." when the user was deleted or the version changed. Sign-out raises the version, so it ends every session of that user on all devices, not just the current cookie. A password reset raises it in the same update as the new password. **Action needed:** access tokens issued before this change carry no version and are rejected, so every user signs in once after the deploy. Protected routes now make one extra database read per request.
 
 ## 1.0.0 (2026-12-08)
 

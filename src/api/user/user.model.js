@@ -47,6 +47,13 @@ const UserSchema = new Schema(
       enum: ["user", "admin"],
       default: "user",
     },
+    // Raised by sign-out and password reset. Access tokens carry the value
+    // they were issued with (`tv`) and stop working once it changes.
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
     profilePicture: {
       type: String,
       trim: true,

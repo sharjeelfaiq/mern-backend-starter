@@ -104,7 +104,9 @@ export const authService = {
     if (!isEmailVerified)
       throw createError(403, "Please verify your email address to sign in.");
 
-    const token = generateToken(existingUser._id, isRemembered);
+    const token = generateToken(existingUser._id, isRemembered, "access", {
+      tv: existingUser.tokenVersion ?? 0,
+    });
     if (!token) throw createError(500, "Token generation failed");
 
     return {
@@ -126,8 +128,11 @@ export const authService = {
 
     const decoded = verifyToken(token);
 
-    if (!decoded)
-      throw createError(401, "The provided token is invalid or expired.");
+    // Ends every session of this user. Tokens issued before revocation
+    // existed carry no version and are already rejected.
+    if (Number.isInteger(decoded.tv)) {
+      await userRepository.revokeAccessTokens(decoded.id, decoded.tv);
+    }
 
     return {
       message: "Sign-out successful.",
