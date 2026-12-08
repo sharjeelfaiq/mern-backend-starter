@@ -122,22 +122,6 @@
         color: #6c757d;
       }
 
-      /* Feature Box */
-      .feature-box {
-        background-color: #f0f7ff;
-        border-radius: 12px;
-        padding: 20px;
-        margin: 30px 0;
-        text-align: left;
-      }
-
-      .feature-title {
-        font-weight: 600;
-        color: #3498db;
-        margin-bottom: 10px;
-        font-size: 18px;
-      }
-
       /* Divider */
       .divider {
         height: 1px;
@@ -218,7 +202,7 @@
             fill="white"
             text-anchor="middle"
           >
-            App Service
+            ${APP_NAME}
           </text>
         </svg>
       </div>
@@ -261,19 +245,10 @@
       <p>
         Great news! Your email address has been successfully verified. Your
         account is now active and ready to use. You can sign in and start
-        exploring all the features App Service has to offer.
+        exploring all the features ${APP_NAME} has to offer.
       </p>
 
       <a href="${FRONTEND_URL}" class="button">Sign In to Your Account</a>
-
-      <div class="feature-box">
-        <div class="feature-title">What's Next?</div>
-        <ul style="margin-top: 5px; padding-left: 20px">
-          <li>Explore our text-to-speech conversion tools</li>
-          <li>Choose a pricing plan that fits your needs</li>
-          <li>Convert your first document to natural-sounding audio</li>
-        </ul>
-      </div>
 
       <div class="system-notice">
         <strong>Automated Message:</strong> This is an automatically generated
@@ -301,8 +276,8 @@
         <a href="#" class="social-icon">t</a>
       </div>
 
-      <p class="company-info">App Service</p>
-      <p class="footer">© 2025 App Service. All rights reserved.</p>
+      <p class="company-info">${APP_NAME}</p>
+      <p class="footer">© ${YEAR} ${APP_NAME}. All rights reserved.</p>
     </div>
   </body>
 </html>

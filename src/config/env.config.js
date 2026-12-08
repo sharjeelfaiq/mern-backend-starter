@@ -23,6 +23,11 @@ const validators = {
 
   PORT: port({ devDefault: 8000 }),
 
+  APP_NAME: str({
+    default: "Express MongoDB Starter",
+    desc: "Product name shown in emails",
+  }),
+
   FRONTEND_URL: url({ desc: "Frontend URL" }),
   CORS_ORIGINS: str({
     default: "",

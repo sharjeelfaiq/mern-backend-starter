@@ -11,7 +11,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const VIEWS_DIRECTORY = path.join(__dirname, "../views");
-const { NODE_ENV, EMAIL_HOST, EMAIL_PORT, USER_EMAIL, USER_PASSWORD } = env;
+const {
+  NODE_ENV,
+  EMAIL_HOST,
+  EMAIL_PORT,
+  USER_EMAIL,
+  USER_PASSWORD,
+  APP_NAME,
+} = env;
 
 let transporter;
 let testSender;
@@ -121,7 +128,13 @@ export const sendEmail = async (type, options) => {
     throw createError(400, "Email and subject are required.");
 
   const template = await getEmailTemplate(type);
-  const html = processTemplate(template, { ...variables, email });
+  // Every template can use ${APP_NAME} and ${YEAR} (for the footer).
+  const html = processTemplate(template, {
+    APP_NAME,
+    YEAR: new Date().getFullYear(),
+    ...variables,
+    email,
+  });
 
   return sendMail({ to: email, subject, html });
 };

@@ -4,6 +4,7 @@ import { afterEach, mock, test } from "node:test";
 import nodemailer from "nodemailer";
 
 import { sendEmail } from "#lib/email.lib.js";
+import { generateOtp } from "#lib/otp.lib.js";
 
 // No test sender is installed in this file, so sendEmail runs for real up to the SMTP transport.
 const sendMail = mock.fn(async () => ({ accepted: ["a@test.dev"] }));
@@ -53,4 +54,47 @@ test("sendEmail maps transport failures to a 500", async () => {
     }),
     { status: 500, message: "Failed to send email." },
   );
+});
+
+const TEMPLATES = {
+  "otp-email": { otpCode: "123456" },
+  "reset-password": { resetToken: "t", FRONTEND_URL: "http://localhost:3000" },
+  "verification-email": {
+    verificationToken: "t",
+    BACKEND_URL: "http://localhost:8000",
+  },
+  "verification-success": { FRONTEND_URL: "http://localhost:3000" },
+};
+
+const render = async (type) => {
+  await sendEmail(type, {
+    email: "a@test.dev",
+    subject: "s",
+    ...TEMPLATES[type],
+  });
+  return sendMail.mock.calls.at(-1).arguments[0].html;
+};
+
+test("every template fills APP_NAME and the current year, with no placeholders left", async () => {
+  for (const type of Object.keys(TEMPLATES)) {
+    const html = await render(type);
+    assert.match(html, /Express MongoDB Starter/, type);
+    assert.match(html, new RegExp(String(new Date().getFullYear())), type);
+    assert.doesNotMatch(html, /\$\{[^}]+\}/, type);
+    assert.doesNotMatch(html, /App Service|2025/, type);
+  }
+});
+
+test("the OTP email describes the code that generateOtp makes", async () => {
+  const { rawOtp, expiresAt } = await generateOtp();
+  const html = await render("otp-email");
+  assert.match(html, new RegExp(`${rawOtp.length}-digit code`));
+  const minutes = Math.round((expiresAt.getTime() - Date.now()) / 60000);
+  // The template uses a non-breaking space before "minutes"; \s matches it.
+  assert.match(html, new RegExp(`expires\\s+in\\s+${minutes}\\s+minutes`));
+});
+
+test("the verification success email has no text from other products", async () => {
+  const html = await render("verification-success");
+  assert.doesNotMatch(html, /text-to-speech|pricing plan|audio/i);
 });
