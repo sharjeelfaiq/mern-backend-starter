@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Renamed the repository and package to `express-mongodb-starter` (was `mern-backend-starter`). Updated `package.json` (`name`, `repository`, `bugs`, `homepage`), `package-lock.json`, the README title, badge, and links, and the issue templates. GitHub redirects the old URLs. The default database name in `.env.example` and `docker-compose.yml` is unchanged, so existing setups keep their data.
 - Socket.io now runs. Before, `src/server/sockets.js` was never imported, and it had no authentication. `src/app.js` starts it on the API's port. Connections need a valid, unrevoked access cookie (same checks as protected routes) and an allowed `Origin`, since WebSocket upgrades bypass CORS. Each socket joins a private room for its user. New `notificationService.notify(userId, message)` saves a notification and pushes a `notification` event to that user. Sign-out and password reset close the user's open sockets. The module no longer exports `io`; use `createSocketServer`, `emitToUser`, `disconnectUser`, and `closeSocketServer`. Added tests with `socket.io-client` (dev dependency). An npm `overrides` entry makes its `engine.io-client` use `ws` ^8.23.1, because the bundled 8.21.3 has a high-severity advisory (GHSA-37g9-w4hg-h9qr) that fails `npm audit --audit-level=high`.
 
 ## 2.0.0 (2026-12-08)

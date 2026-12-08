@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a bug. Do not report security vulnerabilities here. Follow [SECURITY.md](https://github.com/sharjeelfaiq/mern-backend-starter/blob/main/SECURITY.md) instead.
+        Thanks for reporting a bug. Do not report security vulnerabilities here. Follow [SECURITY.md](https://github.com/sharjeelfaiq/express-mongodb-starter/blob/main/SECURITY.md) instead.
         Remove secrets, tokens, cookies, and personal data from anything you paste.
   - type: textarea
     id: what-happened
