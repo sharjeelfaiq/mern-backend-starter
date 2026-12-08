@@ -1,7 +1,12 @@
-import dotenv from "dotenv";
 import { cleanEnv, str, port, url, bool, makeValidator } from "envalid";
 
-dotenv.config();
+try {
+  process.loadEnvFile();
+} catch (error) {
+  // A missing .env is fine: Docker, CI and the tests set variables
+  // in the environment instead. Anything else is a real problem.
+  if (error.code !== "ENOENT") throw error;
+}
 
 const wholeNumber = (min) =>
   makeValidator((input) => {
