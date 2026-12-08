@@ -97,6 +97,22 @@ db.users.updateOne({ email: "admin@example.com" }, { $set: { role: "admin" } });
 
 OTP verification checks expiry immediately and atomically consumes a matching OTP. A code can be used once. Failed signup mail delivery removes the newly created user; failed OTP mail delivery removes the newly created OTP.
 
+### Real-time notifications (Socket.io)
+
+Socket.io runs on the same port as the API. Only signed-in users can connect: the browser sends the `access_token` cookie, and the server runs the same checks as protected routes, so a revoked session is refused. A browser page from an origin outside `CORS_ORIGINS` (or `FRONTEND_URL`) is refused too. Each socket joins a private room for its user.
+
+To send a user a notification, call `notificationService.notify(userId, message)` from your code. It saves the notification and sends a `notification` event to that user's open sockets. Sign-out and a password reset close the user's open sockets.
+
+```js
+import { io } from "socket.io-client";
+
+const socket = io("http://localhost:8000", { withCredentials: true });
+socket.on("notification", (notification) => console.log(notification.message));
+socket.on("connect_error", (error) => console.log(error.message)); // e.g. sign in again
+```
+
+Like the rate limits, rooms live in one process. If you run more than one instance, add a Socket.io adapter (for example the Redis adapter) so events reach users on every instance.
+
 ## Security notes
 
 Global middleware rejects MongoDB operator, dotted, and prototype field names and HTML markup in request bodies and query strings without assigning to Express 5's read-only `req.query`. It runs before route matching, so route parameters are not covered by this global check. Clients must still encode output when rendering text.

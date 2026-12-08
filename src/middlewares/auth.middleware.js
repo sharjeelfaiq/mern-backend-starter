@@ -7,10 +7,10 @@ import { verifyToken } from "#lib/token.lib.js";
 
 const { COOKIE_NAME } = env;
 
-// Loads the user on each request: a token stops working when the user is
-// deleted or when sign-out or a password reset raises tokenVersion.
-export const verifyAccessToken = handlePromise(async (req, _, next) => {
-  const token = req.cookies[COOKIE_NAME];
+// Checks an access token and loads its user: a token stops working when the
+// user is deleted or when sign-out or a password reset raises tokenVersion.
+// Shared by HTTP routes and Socket.io connections. Throws 401.
+export const authenticateAccessToken = async (token) => {
   if (!token)
     throw createError(401, "Token is missing in the authorization cookie.");
 
@@ -20,7 +20,11 @@ export const verifyAccessToken = handlePromise(async (req, _, next) => {
   if (!user || decoded.tv !== user.tokenVersion)
     throw createError(401, "Your session has ended. Please sign in again.");
 
-  req.user = decoded;
+  return decoded;
+};
+
+export const verifyAccessToken = handlePromise(async (req, _, next) => {
+  req.user = await authenticateAccessToken(req.cookies[COOKIE_NAME]);
   next();
 });
 

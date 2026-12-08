@@ -1,7 +1,23 @@
 import { notificationRepository } from "./notification.repository.js";
 import createError from "http-errors";
+import { emitToUser } from "#server/sockets.js";
 
 export const notificationService = {
+  /**
+   * Saves a notification and pushes it to the user's open sockets as a
+   * "notification" event. Call it from your own features.
+   * @param {unknown} userId
+   * @param {string} message
+   */
+  notify: async (userId, message) => {
+    const notification = await notificationRepository.create({
+      userId,
+      message,
+    });
+    emitToUser(userId, "notification", notification);
+    return notification;
+  },
+
   getNotificationsByUserId: async (requestParams) => {
     const { userId } = requestParams;
 
