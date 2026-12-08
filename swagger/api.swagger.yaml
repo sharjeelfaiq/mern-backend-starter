@@ -396,7 +396,7 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: Authentication or verification token is missing or invalid, or credentials were rejected.
+      description: Authentication or verification token is missing or invalid, the session ended (sign-out, password reset, or deleted user), or credentials were rejected.
       content:
         application/json:
           schema:
@@ -415,6 +415,25 @@ components:
             $ref: "#/components/schemas/ErrorResponse"
     InternalServerError:
       description: Internal server error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    TooManyRequests:
+      description: Rate limit reached for this route. Wait for the time in Retry-After, then try again.
+      headers:
+        RateLimit:
+          description: Remaining requests and seconds until the window resets, for example "10-in-15min"; r=0; t=840.
+          schema:
+            type: string
+        RateLimit-Policy:
+          description: The limit and window in seconds, for example "10-in-15min"; q=10; w=900.
+          schema:
+            type: string
+        Retry-After:
+          description: Seconds to wait before trying again.
+          schema:
+            type: integer
       content:
         application/json:
           schema:
@@ -525,13 +544,15 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
   /api/v1/auth/signout:
     post:
       tags: [Auth]
       summary: Sign out and clear the access cookie
-      description: Clears the cookie but does not revoke the JWT. A retained token remains valid until expiry.
+      description: Clears the cookie and ends every session of the user, on all devices. Any copy of an access token issued before sign-out returns 401 on protected routes. Signing out with a token that is already revoked still clears the cookie but does not affect newer sessions.
       security:
         - cookieAuth: []
       responses:
@@ -564,13 +585,15 @@ paths:
                 $ref: "#/components/schemas/StatusMessageResponse"
         "404":
           $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
   /api/v1/auth/reset-password:
     patch:
       tags: [Auth]
       summary: Reset password with a password-reset purpose token
-      description: Each reset link works once. It is tied to the password at the time it was sent, so after it is used, or after any other password change, it and every older link return 400. A token that is malformed, expired, or issued for another purpose returns 401.
+      description: Each reset link works once, and a successful reset ends every existing session of the user. It is tied to the password at the time it was sent, so after it is used, or after any other password change, it and every older link return 400. A token that is malformed, expired, or issued for another purpose returns 401.
       requestBody:
         required: true
         content:
@@ -590,6 +613,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
   /api/v1/email/send-verification-email:
@@ -611,6 +636,8 @@ paths:
                 $ref: "#/components/schemas/MessageResponse"
         "404":
           $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
   /api/v1/email/verify-email/{verificationToken}:
@@ -653,6 +680,8 @@ paths:
                 $ref: "#/components/schemas/StatusMessageResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
   /api/v1/otp/verify:
@@ -675,6 +704,8 @@ paths:
                 $ref: "#/components/schemas/StatusMessageResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /api/v1/users:
     get:
       tags: [Users]

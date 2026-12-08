@@ -104,6 +104,7 @@ test("signin issues an access token for a verified user", async () => {
 
   assert.equal(result.data.name, "Ada L");
   assert.equal(verifyToken(result.token).id, "u1");
+  assert.equal(verifyToken(result.token).tv, 0);
 });
 
 test("signin accepts a $2a$ hash stored by bcryptjs 2.x", async () => {
@@ -132,8 +133,18 @@ test("signOut requires a valid access token", async () => {
     authService.signOut(generateToken("u1", false, "password-reset")),
     { status: 401 },
   );
+  const revoke = mock.method(
+    userRepository,
+    "revokeAccessTokens",
+    async () => ({}),
+  );
+  // Issued before tokens carried a version: nothing to revoke.
   const ok = await authService.signOut(generateToken("u1"));
   assert.equal(ok.message, "Sign-out successful.");
+  assert.equal(revoke.mock.callCount(), 0);
+
+  await authService.signOut(generateToken("u1", false, "access", { tv: 4 }));
+  assert.deepEqual(revoke.mock.calls[0].arguments, ["u1", 4]);
 });
 
 test("forgotPassword mails a password-reset token", async () => {

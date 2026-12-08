@@ -7,17 +7,22 @@ import { verifyToken } from "#lib/token.lib.js";
 
 const { COOKIE_NAME } = env;
 
-export const verifyAccessToken = (req, _, next) => {
+// Loads the user on each request: a token stops working when the user is
+// deleted or when sign-out or a password reset raises tokenVersion.
+export const verifyAccessToken = handlePromise(async (req, _, next) => {
   const token = req.cookies[COOKIE_NAME];
   if (!token)
     throw createError(401, "Token is missing in the authorization cookie.");
 
   const decoded = verifyToken(token);
-  if (!decoded) throw createError(401, "Invalid or expired token.");
+
+  const user = await userRepository.findUserForAuth(decoded.id);
+  if (!user || decoded.tv !== user.tokenVersion)
+    throw createError(401, "Your session has ended. Please sign in again.");
 
   req.user = decoded;
   next();
-};
+});
 
 export const requireOwner = (paramName) => (req, _res, next) => {
   if (String(req.user?.id) !== String(req.params[paramName])) {

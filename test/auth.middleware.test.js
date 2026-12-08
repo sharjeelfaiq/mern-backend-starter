@@ -4,9 +4,11 @@ import { afterEach, mock, test } from "node:test";
 
 import {
   requireOwnerOrRole,
+  verifyAccessToken,
   verifyAuthRole,
 } from "#middlewares/auth.middleware.js";
 import { userRepository } from "#api/user/user.repository.js";
+import { generateToken } from "#lib/token.lib.js";
 
 afterEach(() => mock.restoreAll());
 
@@ -91,4 +93,48 @@ test("requireOwnerOrRole rejects other users and unknown callers", async () => {
   find.mock.mockImplementation(async () => null);
   assert.equal((await runOwnerOrAdmin(other)).status, 401);
   assert.equal((await runOwnerOrAdmin({ params: { id: "u2" } })).status, 401);
+});
+
+// Runs verifyAccessToken with an access_token cookie (or none).
+const authenticate = async (token) => {
+  const next = mock.fn();
+  const req = { cookies: token ? { access_token: token } : {} };
+  await verifyAccessToken(req, {}, next);
+  assert.equal(next.mock.callCount(), 1);
+  return { error: next.mock.calls[0].arguments[0], req };
+};
+
+const accessToken = (tv) => generateToken("u1", false, "access", { tv });
+
+test("verifyAccessToken accepts a token whose version matches the user", async () => {
+  const find = mock.method(userRepository, "findUserForAuth", async () => ({
+    _id: "u1",
+    tokenVersion: 2,
+  }));
+  const { error, req } = await authenticate(accessToken(2));
+  assert.equal(error, undefined);
+  assert.equal(req.user.id, "u1");
+  assert.equal(find.mock.calls[0].arguments[0], "u1");
+});
+
+test("verifyAccessToken rejects revoked, versionless, and orphaned tokens", async () => {
+  const find = mock.method(userRepository, "findUserForAuth", async () => ({
+    _id: "u1",
+    tokenVersion: 3,
+  }));
+  assert.equal((await authenticate()).error.status, 401);
+  assert.equal(find.mock.callCount(), 0);
+
+  const revoked = (await authenticate(accessToken(2))).error;
+  assert.equal(revoked.status, 401);
+  assert.match(revoked.message, /sign in again/);
+  assert.equal((await authenticate(generateToken("u1"))).error.status, 401);
+  assert.equal(
+    (await authenticate(generateToken("u1", false, "password-reset"))).error
+      .status,
+    401,
+  );
+
+  find.mock.mockImplementation(async () => null);
+  assert.equal((await authenticate(accessToken(3))).error.status, 401);
 });
