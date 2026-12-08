@@ -146,7 +146,7 @@
             font-size="16"
             font-weight="600"
           >
-            App Service
+            ${APP_NAME}
           </text>
         </svg>
         <h1>Password Reset Code</h1>
@@ -155,8 +155,8 @@
       <div class="card__body">
         <p>Hello there,</p>
         <p>
-          We received a request to reset your password for your App Service
-          account. Enter the 4‑digit code below to continue:
+          We received a request to reset your password for your ${APP_NAME}
+          account. Enter the 6-digit code below to continue:
         </p>
         <div class="otp">${otpCode}</div>
         <p class="expires">This code expires in 5 minutes.</p>
@@ -168,7 +168,7 @@
 
       <div class="card__footer">
         <p>Automated message: please do not reply to this email.</p>
-        <p>© 2025 App Service – All rights reserved.</p>
+        <p>© ${YEAR} ${APP_NAME} – All rights reserved.</p>
       </div>
     </div>
   </body>

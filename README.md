@@ -6,7 +6,7 @@ Express 5 and MongoDB starter API with cookie based JWT authentication, email ve
 
 ## Setup
 
-Use Node.js 24 or later (`.nvmrc` pins 24.23.0, which CI uses and the Docker image matches) and npm 10 or later. Copy `.env.example` to `.env`, set MongoDB, SMTP, Cloudinary, and a strong JWT secret, then run:
+Use Node.js 24 or later (`.nvmrc` pins 24.23.0, which CI uses and the Docker image matches) and npm 10 or later. Copy `.env.example` to `.env`, set MongoDB, SMTP, Cloudinary, a strong JWT secret, and `APP_NAME` (your product name in emails), then run:
 
 ```bash
 npm ci
