@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.0.0 (2026-12-08)
+
 - Restricted credentialed CORS to trusted origins and added CSRF protection (#58, #59). New optional `CORS_ORIGINS` setting (comma-separated; defaults to `FRONTEND_URL`). Only those origins get CORS headers, and Socket.io uses the same list. `POST`, `PUT`, `PATCH`, and `DELETE` requests from any other `Origin` get 403 (`BACKEND_URL` is also trusted, for Swagger UI). Requests without `Origin` (curl, Postman, server-to-server) still work. **Action needed:** if a frontend is not at `FRONTEND_URL`, list it in `CORS_ORIGINS`.
 - Fixed a flaky metrics test: it read `/metrics` before the previous response's `finish` event had recorded the 500, which failed on slow CI runners. It now polls briefly.
 - Password reset links now work once (#60). A reset token carries a keyed fingerprint of the stored password hash, so after it is used, or after any other password change, it and every older link return 400. The update is a compare-and-set on the old hash, so two concurrent uses of one link cannot both succeed. Reset links sent before this change no longer work; request a new one. `updateUserPasswordByEmail` is replaced by `replacePasswordIfUnchanged`.
