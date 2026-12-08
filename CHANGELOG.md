@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `GET /api/v1/users` now returns 200 with an empty list when there are no users, instead of 404 (#106). Clients that relied on the 404 should treat an empty array as "no users".
+- Replaced `dotenv` with Node's built-in `process.loadEnvFile()`; a missing `.env` is ignored and variables already set in the shell take precedence (#101).
 
 ## 4.0.0 (2026-12-08)
 
