@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `GET /api/v1/users` now returns 200 with an empty list when there are no users, instead of 404 (#106). Clients that relied on the 404 should treat an empty array as "no users".
+
 ## 4.0.0 (2026-12-08)
 
 - **Breaking:** `GET /health/details` is now for operators only (#96, closes #62). It needs the `METRICS_TOKEN` bearer token, like `/metrics`, and returns 404 when `METRICS_TOKEN` is not set and 401 without the right token. Before, any signed-in user could read the deployment's database status, URLs, and which services are configured. **Action needed:** monitoring that called it with an access cookie must send `Authorization: Bearer <METRICS_TOKEN>` instead.
