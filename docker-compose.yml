@@ -6,7 +6,7 @@ services:
     env_file: .env.example
     environment:
       NODE_ENV: development
-      DATABASE_URI: mongodb://mongo:27017/mern-backend-starter
+      DATABASE_URI: mongodb://mongo:27017/express-mongodb-starter
       EMAIL_HOST: maildev
       EMAIL_PORT: "1025"
     ports:
