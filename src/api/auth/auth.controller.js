@@ -1,9 +1,11 @@
 import { env } from "#config/env.config.js";
 import { authService } from "./auth.service.js";
 import { handlePromise } from "#lib/promise.lib.js";
-import { getCookieOptions } from "#lib/cookie.lib.js";
+import { getCookieOptions, getRefreshCookieOptions } from "#lib/cookie.lib.js";
 
-const { COOKIE_NAME } = env;
+const { COOKIE_NAME, REFRESH_COOKIE_NAME } = env;
+
+const clearOptions = (options) => ({ ...options, maxAge: undefined });
 
 export const authController = {
   signup: handlePromise(async (req, res) => {
@@ -13,22 +15,50 @@ export const authController = {
   }),
 
   signin: handlePromise(async (req, res) => {
-    const { token, ...responseBody } = await authService.signin(req.body);
+    const { token, refresh, ...responseBody } = await authService.signin(
+      req.body,
+    );
 
-    const options = getCookieOptions(req.body.isRemembered);
+    res
+      .status(200)
+      .cookie(COOKIE_NAME, token, getCookieOptions())
+      .cookie(
+        REFRESH_COOKIE_NAME,
+        refresh.token,
+        getRefreshCookieOptions(refresh),
+      )
+      .json(responseBody);
+  }),
 
-    res.status(200).cookie(COOKIE_NAME, token, options).json(responseBody);
+  refresh: handlePromise(async (req, res) => {
+    const { token, refresh, ...responseBody } = await authService.refresh(
+      req.cookies[REFRESH_COOKIE_NAME],
+    );
+
+    res.cookie(COOKIE_NAME, token, getCookieOptions());
+    // Absent when another request already rotated this token moments ago;
+    // the browser keeps the newer refresh cookie that request set.
+    if (refresh)
+      res.cookie(
+        REFRESH_COOKIE_NAME,
+        refresh.token,
+        getRefreshCookieOptions(refresh),
+      );
+
+    res.status(200).json(responseBody);
   }),
 
   signOut: handlePromise(async (req, res) => {
-    const token = req.cookies[COOKIE_NAME];
-    const responseBody = await authService.signOut(token);
+    const responseBody = await authService.signOut(
+      req.cookies[COOKIE_NAME],
+      req.cookies[REFRESH_COOKIE_NAME],
+    );
 
-    const options = getCookieOptions(false);
-    res.clearCookie(COOKIE_NAME, {
-      ...options,
-      maxAge: undefined,
-    });
+    res.clearCookie(COOKIE_NAME, clearOptions(getCookieOptions()));
+    res.clearCookie(
+      REFRESH_COOKIE_NAME,
+      clearOptions(getRefreshCookieOptions()),
+    );
 
     res.status(200).json(responseBody);
   }),

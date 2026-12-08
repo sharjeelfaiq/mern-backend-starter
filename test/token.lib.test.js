@@ -23,20 +23,20 @@ test("generateToken embeds the user id and defaults to the access purpose", () =
   assert.equal(decoded.purpose, "access");
 });
 
-test("remembered tokens live longer than short-lived ones", () => {
-  assert.equal(lifetimeSeconds(generateToken("u", false)), 15 * 60);
-  assert.equal(lifetimeSeconds(generateToken("u", true)), 7 * 24 * 60 * 60);
+test("tokens use the short expiry unless given a lifetime", () => {
+  assert.equal(lifetimeSeconds(generateToken("u")), 15 * 60);
+  assert.equal(lifetimeSeconds(generateToken("u", "refresh", {}, 3600)), 3600);
 });
 
 test("verifyToken rejects a token issued for another purpose", () => {
-  const token = generateToken("user-1", false, "password-reset");
+  const token = generateToken("user-1", "password-reset");
 
   assert.throws(() => verifyToken(token), { status: 401 });
   assert.equal(verifyToken(token, "password-reset").id, "user-1");
 });
 
 test("generateToken adds extra claims but never lets them override id or purpose", () => {
-  const token = generateToken("user-1", false, "password-reset", {
+  const token = generateToken("user-1", "password-reset", {
     pwd: "fp",
     id: "attacker",
     purpose: "access",

@@ -59,7 +59,7 @@ test("send fails with 500 when delivery fails", async () => {
 
 test("verify rejects a token issued for another purpose", async () => {
   captureEmail();
-  const token = generateToken(user._id, false, "access");
+  const token = generateToken(user._id, "access");
 
   await assert.rejects(emailService.verify({ verificationToken: token }), {
     status: 401,
@@ -69,7 +69,7 @@ test("verify rejects a token issued for another purpose", async () => {
 
 test("verify marks the user verified and sends a confirmation", async () => {
   captureEmail();
-  const token = generateToken(user._id, false, "email-verification");
+  const token = generateToken(user._id, "email-verification");
   const update = mock.method(
     userRepository,
     "updateUserById",
@@ -90,7 +90,7 @@ test("verify marks the user verified and sends a confirmation", async () => {
 
 test("verify fails with 500 when the update does not apply", async () => {
   captureEmail();
-  const token = generateToken(user._id, false, "email-verification");
+  const token = generateToken(user._id, "email-verification");
   mock.method(userRepository, "updateUserById", async () => null);
 
   await assert.rejects(emailService.verify({ verificationToken: token }), {
@@ -101,7 +101,7 @@ test("verify fails with 500 when the update does not apply", async () => {
 
 test("verify fails with 404 when the user disappears after the update", async () => {
   captureEmail();
-  const token = generateToken(user._id, false, "email-verification");
+  const token = generateToken(user._id, "email-verification");
   mock.method(userRepository, "updateUserById", async () => user);
   mock.method(userRepository, "findUserById", async () => null);
 

@@ -10,6 +10,7 @@ let base;
 let UserModel;
 let NotificationModel;
 let OtpModel;
+let SessionModel;
 let setTestEmailSender;
 let generateToken;
 let sent = [];
@@ -23,7 +24,6 @@ before(async () => {
     BACKEND_URL: "http://localhost:8000",
     JWT_SECRET_KEY: "integration-test-secret",
     JWT_SHORT_EXPIRY: "15m",
-    JWT_LONG_EXPIRY: "7d",
     COOKIE_NAME: "access_token",
     COOKIE_HTTP_ONLY: "true",
     COOKIE_SAME_SITE: "lax",
@@ -40,6 +40,7 @@ before(async () => {
     CLOUDINARY_API_SECRET: "test",
     METRICS_TOKEN: "integration-metrics-secret",
     // Every request here comes from 127.0.0.1; rate limits have their own tests.
+    RATE_LIMIT_GLOBAL_MAX: "1000",
     RATE_LIMIT_EMAIL_MAX: "1000",
     RATE_LIMIT_ATTEMPT_MAX: "1000",
   });
@@ -52,6 +53,7 @@ before(async () => {
     user,
     notification,
     otp,
+    session,
   ] = await Promise.all([
     import("../src/server/app.js"),
     import("../src/api/index.js"),
@@ -61,10 +63,12 @@ before(async () => {
     import("../src/api/user/user.model.js"),
     import("../src/api/notification/notification.model.js"),
     import("../src/api/otp/otp.model.js"),
+    import("../src/api/auth/session.model.js"),
   ]);
   UserModel = user.UserModel;
   NotificationModel = notification.NotificationModel;
   OtpModel = otp.OtpModel;
+  SessionModel = session.SessionModel;
   setTestEmailSender = email.setTestEmailSender;
   generateToken = token.generateToken;
   setTestEmailSender(async (type, options) => {
@@ -105,8 +109,13 @@ const request = async (
         ? JSON.parse(text)
         : text,
     cookie: response.headers.get("set-cookie"),
+    cookies: response.headers.getSetCookie(),
   };
 };
+
+// The "name=value" part of the Set-Cookie header for one cookie.
+const cookiePair = (result, name) =>
+  result.cookies.find((header) => header.startsWith(`${name}=`))?.split(";")[0];
 
 const makeUser = async (email) =>
   UserModel.create({
@@ -118,7 +127,7 @@ const makeUser = async (email) =>
   });
 
 const authCookie = (user) =>
-  `access_token=${generateToken(user._id, false, "access", { tv: user.tokenVersion ?? 0 })}`;
+  `access_token=${generateToken(user._id, "access", { tv: user.tokenVersion ?? 0 })}`;
 
 test("HTTP smoke, global validation, and access cookies", async (t) => {
   await t.test("health and docs", async () => {
@@ -172,7 +181,7 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
       401,
     );
     for (const [remember, seconds] of [
-      [false, 900],
+      [false, null],
       [true, 604800],
     ]) {
       const result = await request("/api/v1/auth/signin", {
@@ -184,11 +193,19 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
         },
       });
       assert.equal(result.status, 200);
-      assert.match(result.cookie, new RegExp(`Max-Age=${seconds}`));
+      const [access, refresh] = ["access_token=", "refresh_token="].map(
+        (name) => result.cookies.find((header) => header.startsWith(name)),
+      );
+      // The access cookie lasts 15 minutes either way.
+      assert.match(access, /Max-Age=900;/);
+      assert.match(refresh, /HttpOnly/);
+      assert.match(refresh, /Path=\/api\/v1\/auth;/);
+      if (seconds) assert.match(refresh, /Max-Age=60479[89];/);
+      else assert.doesNotMatch(refresh, /Max-Age|Expires/);
       assert.equal(
         (
           await request("/health/details", {
-            cookie: result.cookie.split(";")[0],
+            cookie: cookiePair(result, "access_token"),
           })
         ).status,
         200,
@@ -489,6 +506,112 @@ test("users stored before tokenVersion existed can sign in and out", async () =>
   assert.equal(stored.tokenVersion, 1);
 });
 
+test("refresh tokens rotate, work once, and end every session when reused", async () => {
+  const owner = await makeUser("refresh@example.com");
+  const signin = async (password = "password123") => {
+    const result = await request("/api/v1/auth/signin", {
+      method: "POST",
+      body: { email: owner.email, password, isRemembered: true },
+    });
+    assert.equal(result.status, 200);
+    return {
+      access: cookiePair(result, "access_token"),
+      refresh: cookiePair(result, "refresh_token"),
+    };
+  };
+  const refresh = (cookie) =>
+    request("/api/v1/auth/refresh", { method: "POST", cookie });
+  const read = async (cookie) =>
+    (await request(`/api/v1/users/${owner._id}`, { cookie })).status;
+
+  assert.equal((await refresh()).status, 401);
+
+  // Sessions expire on their own: MongoDB removes them at expiresAt.
+  await SessionModel.init();
+  const indexes = await SessionModel.collection.indexes();
+  assert.equal(
+    indexes.some(
+      (index) => index.key.expiresAt === 1 && index.expireAfterSeconds === 0,
+    ),
+    true,
+  );
+
+  // Each refresh gives a new access token and a new refresh token.
+  const laptop = await signin();
+  const phone = await signin();
+  const first = await refresh(laptop.refresh);
+  assert.equal(first.status, 200);
+  const second = await refresh(cookiePair(first, "refresh_token"));
+  assert.equal(second.status, 200);
+  assert.equal(await read(cookiePair(second, "access_token")), 200);
+
+  // The first refresh token was used two rotations ago: someone copied it.
+  // Every session of the user ends, on every device.
+  const reused = await refresh(laptop.refresh);
+  assert.equal(reused.status, 401);
+  assert.match(reused.body.message, /sign in again/);
+  assert.equal(await read(cookiePair(second, "access_token")), 401);
+  assert.equal(
+    (await refresh(cookiePair(second, "refresh_token"))).status,
+    401,
+  );
+  assert.equal((await refresh(phone.refresh)).status, 401);
+  assert.equal(await read(phone.access), 401);
+
+  // Two tabs refreshing at once with the same token both keep the session.
+  // Only one response sets a new refresh cookie.
+  const tab = await signin();
+  const racing = await Promise.all([
+    refresh(tab.refresh),
+    refresh(tab.refresh),
+  ]);
+  assert.deepEqual(
+    racing.map((r) => r.status),
+    [200, 200],
+  );
+  const rotated = racing.filter((r) => cookiePair(r, "refresh_token"));
+  assert.equal(rotated.length, 1);
+  for (const r of racing)
+    assert.equal(await read(cookiePair(r, "access_token")), 200);
+  assert.equal(
+    (await refresh(cookiePair(rotated[0], "refresh_token"))).status,
+    200,
+  );
+
+  // Sign-out works with only the refresh cookie (the access token may have
+  // expired), clears both cookies, and ends every session.
+  const device = await signin();
+  const other = await signin();
+  const signout = await request("/api/v1/auth/signout", {
+    method: "POST",
+    cookie: device.refresh,
+  });
+  assert.equal(signout.status, 200);
+  assert.match(cookiePair(signout, "access_token"), /^access_token=$/);
+  assert.match(cookiePair(signout, "refresh_token"), /^refresh_token=$/);
+  assert.equal((await refresh(device.refresh)).status, 401);
+  assert.equal((await refresh(other.refresh)).status, 401);
+  assert.equal(await read(device.access), 401);
+
+  // A password reset ends refresh sessions too.
+  const beforeReset = await signin();
+  await request("/api/v1/auth/forgot-password", {
+    method: "POST",
+    body: { email: owner.email },
+  });
+  const reset = await request("/api/v1/auth/reset-password", {
+    method: "PATCH",
+    body: { token: sent.at(-1).options.resetToken, password: "after-reset" },
+  });
+  assert.equal(reset.status, 200);
+  assert.equal((await refresh(beforeReset.refresh)).status, 401);
+
+  // Deleting the user ends their sessions.
+  const last = await signin("after-reset");
+  await UserModel.deleteOne({ _id: owner._id });
+  assert.equal((await refresh(last.refresh)).status, 401);
+});
+
 test("recovery tokens, OTP consumption, and delivery cleanup", async (t) => {
   const user = await makeUser("recovery@example.com");
   await t.test("JWT purposes and expiry", async () => {
@@ -510,7 +633,7 @@ test("recovery tokens, OTP consumption, and delivery cleanup", async (t) => {
     for (const token of [
       "invalid",
       authCookie(user).split("=")[1],
-      generateToken(user._id, false, "email-verification"),
+      generateToken(user._id, "email-verification"),
     ]) {
       assert.notEqual(
         (

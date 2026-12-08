@@ -8,10 +8,52 @@ import {
   verifyToken,
 } from "#lib/token.lib.js";
 import { sendEmail } from "#lib/email.lib.js";
+import { logger } from "#lib/logger.lib.js";
 import { disconnectUser } from "#server/sockets.js";
 import { userRepository } from "../user/user.repository.js";
+import { sessionRepository } from "./session.repository.js";
 
-const { BACKEND_URL, FRONTEND_URL } = env;
+const { BACKEND_URL, FRONTEND_URL, COOKIE_LONG_EXPIRY } = env;
+
+// Two browser tabs can refresh at the same moment with the same token. The
+// one that loses the race gets a new access token (but no new refresh token)
+// if it arrives this soon after the rotation, instead of being treated as a
+// stolen token.
+export const REFRESH_REUSE_GRACE_MS = 10_000;
+
+const sessionEnded = () =>
+  createError(401, "Your session has ended. Please sign in again.");
+
+/**
+ * @typedef {object} RefreshCookie
+ * @property {string} token
+ * @property {Date} expiresAt
+ * @property {boolean} isRemembered
+ */
+
+/** @returns {RefreshCookie} */
+const refreshTokenFor = (session) => {
+  const secondsLeft = Math.floor(
+    (session.expiresAt.getTime() - Date.now()) / 1000,
+  );
+  return {
+    token: generateToken(
+      String(session.user),
+      "refresh",
+      { sid: String(session._id), gen: session.generation },
+      Math.max(1, secondsLeft),
+    ),
+    expiresAt: session.expiresAt,
+    isRemembered: session.isRemembered,
+  };
+};
+
+// Raises the user's tokenVersion if it is still tokenVersion, which ends
+// every session, and closes the open sockets those sessions authenticated.
+const revokeSessions = async (userId, tokenVersion) => {
+  const result = await userRepository.revokeAccessTokens(userId, tokenVersion);
+  if (result?.modifiedCount) disconnectUser(userId);
+};
 
 /**
  * @typedef {object} SignupInput
@@ -54,11 +96,7 @@ export const authService = {
     );
     if (!newUser) throw createError(500, "Failed to create a new user.");
 
-    const verificationToken = generateToken(
-      newUser._id,
-      false,
-      "email-verification",
-    );
+    const verificationToken = generateToken(newUser._id, "email-verification");
     if (!verificationToken) {
       await userRepository.deleteUserById(newUser._id);
       throw createError(500, "An error occurred while generating the token.");
@@ -88,8 +126,10 @@ export const authService = {
   },
 
   /**
+   * Checks the credentials and starts a session: a short-lived access token
+   * and a refresh token for this device.
    * @param {SigninInput} input
-   * @returns {Promise<{ message: string, token: string, data: { id: unknown, name: string } }>}
+   * @returns {Promise<{ message: string, token: string, refresh: RefreshCookie, data: { id: unknown, name: string } }>}
    */
   signin: async ({ email, username, password, isRemembered }) => {
     const existingUser = await userRepository.findUserByEmailOrUsername({
@@ -105,14 +145,23 @@ export const authService = {
     if (!isEmailVerified)
       throw createError(403, "Please verify your email address to sign in.");
 
-    const token = generateToken(existingUser._id, isRemembered, "access", {
-      tv: existingUser.tokenVersion ?? 0,
+    const tokenVersion = existingUser.tokenVersion ?? 0;
+    const token = generateToken(existingUser._id, "access", {
+      tv: tokenVersion,
     });
     if (!token) throw createError(500, "Token generation failed");
+
+    const session = await sessionRepository.createSession({
+      userId: existingUser._id,
+      tokenVersion,
+      isRemembered: Boolean(isRemembered),
+      expiresAt: new Date(Date.now() + Number(COOKIE_LONG_EXPIRY)),
+    });
 
     return {
       message: "Sign-in successful",
       token,
+      refresh: refreshTokenFor(session),
       data: {
         id: existingUser._id,
         name: `${existingUser.firstName} ${existingUser.lastName}`,
@@ -121,24 +170,98 @@ export const authService = {
   },
 
   /**
-   * @param {string | undefined} token Access token read from the cookie.
+   * Swaps a refresh token for a new access token and a new refresh token.
+   * Each refresh token works once. Using an older one again means it was
+   * copied, so every session of the user ends.
+   * @param {string | undefined} refreshToken Read from the refresh cookie.
+   * @returns {Promise<{ message: string, token: string, refresh?: RefreshCookie }>}
+   */
+  refresh: async (refreshToken) => {
+    if (!refreshToken) throw createError(401, "Refresh token is missing.");
+
+    const decoded = verifyToken(refreshToken, "refresh");
+    const now = new Date();
+
+    let session = await sessionRepository.rotateSession(
+      decoded.sid,
+      decoded.id,
+      decoded.gen,
+      now,
+    );
+    const isRotated = Boolean(session);
+
+    if (!isRotated) {
+      session = await sessionRepository.findSessionById(decoded.sid);
+      if (
+        !session ||
+        String(session.user) !== String(decoded.id) ||
+        session.expiresAt <= now
+      )
+        throw sessionEnded();
+
+      const lostRace =
+        decoded.gen === session.generation - 1 &&
+        session.rotatedAt instanceof Date &&
+        now.getTime() - session.rotatedAt.getTime() < REFRESH_REUSE_GRACE_MS;
+      if (!lostRace) {
+        logger.warn(
+          `Refresh token reuse for user ${decoded.id}; ending all sessions.`,
+        );
+        await revokeSessions(decoded.id, session.tokenVersion);
+        throw sessionEnded();
+      }
+    }
+
+    const user = await userRepository.findUserForAuth(decoded.id);
+    if (!user || (user.tokenVersion ?? 0) !== session.tokenVersion)
+      throw sessionEnded();
+
+    return {
+      message: "Session refreshed.",
+      token: generateToken(decoded.id, "access", { tv: session.tokenVersion }),
+      ...(isRotated ? { refresh: refreshTokenFor(session) } : {}),
+    };
+  },
+
+  /**
+   * Ends every session of the user, on all devices. The access token may
+   * have expired, so the refresh token identifies the user when it can.
+   * @param {string | undefined} accessToken Read from the access cookie.
+   * @param {string | undefined} [refreshToken] Read from the refresh cookie.
    * @returns {Promise<{ message: string }>}
    */
-  signOut: async (token) => {
-    if (!token) throw createError(400, "No token found");
+  signOut: async (accessToken, refreshToken) => {
+    if (!accessToken && !refreshToken) throw createError(400, "No token found");
 
-    const decoded = verifyToken(token);
-
-    // Ends every session of this user. Tokens issued before revocation
-    // existed carry no version and are already rejected.
-    if (Number.isInteger(decoded.tv)) {
-      const result = await userRepository.revokeAccessTokens(
-        decoded.id,
-        decoded.tv,
-      );
-      // Open sockets were authenticated with a token that is now revoked.
-      if (result?.modifiedCount) disconnectUser(decoded.id);
+    let userId;
+    let tokenVersion;
+    let refreshClaims = null;
+    if (refreshToken) {
+      try {
+        refreshClaims = verifyToken(refreshToken, "refresh");
+      } catch (error) {
+        if (!accessToken) throw error;
+      }
     }
+
+    if (refreshClaims) {
+      userId = refreshClaims.id;
+      const session = await sessionRepository.findSessionById(
+        refreshClaims.sid,
+      );
+      if (session && String(session.user) === String(userId))
+        tokenVersion = session.tokenVersion;
+    } else {
+      const decoded = verifyToken(accessToken);
+      userId = decoded.id;
+      tokenVersion = decoded.tv;
+    }
+
+    // Only the version the token was issued for is revoked, so an already
+    // revoked token cannot end newer sessions. Access tokens issued before
+    // revocation existed carry no version and are already rejected.
+    if (Number.isInteger(tokenVersion))
+      await revokeSessions(userId, tokenVersion);
 
     return {
       message: "Sign-out successful.",
@@ -155,14 +278,9 @@ export const authService = {
 
     // The fingerprint ties the token to the current password, so it works
     // once and stops working after any password change.
-    const resetToken = generateToken(
-      existingUser._id,
-      false,
-      "password-reset",
-      {
-        pwd: passwordFingerprint(existingUser.password),
-      },
-    );
+    const resetToken = generateToken(existingUser._id, "password-reset", {
+      pwd: passwordFingerprint(existingUser.password),
+    });
     if (!resetToken)
       throw createError(500, "Failed to generate password reset token.");
 

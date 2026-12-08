@@ -18,6 +18,7 @@ authRoutes
     validateDto(signinDto),
     authController.signin,
   )
+  .post("/refresh", authController.refresh)
   .post("/signout", authController.signOut)
   .post("/forgot-password", emailSendLimit(), authController.forgotPassword)
   .patch("/reset-password", attemptLimit(), authController.resetPassword);

@@ -38,7 +38,7 @@ Set `CORS_ORIGINS` to the comma-separated browser origins of your frontends, for
 
 ### Rate limits
 
-Every request that reaches the global limiter counts toward 100 requests per 15 minutes per IP. Six routes also have their own, stricter limits:
+Every request that reaches the global limiter counts toward 100 requests per 15 minutes per IP (`RATE_LIMIT_GLOBAL_MAX`). Six routes also have their own, stricter limits:
 
 | Routes                                                                                | Default limit                                | Counted per               |
 | ------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------- |
@@ -83,9 +83,16 @@ Contributions are welcome. Issues labeled [good first issue](https://github.com/
 
 ## Authentication and profile behavior
 
-With the default settings in `.env.example`, sign-in sets an HTTP-only `access_token` cookie for 15 minutes, or 7 days when `isRemembered` is true. Access, verification, and password reset JWTs have separate purposes. Tokens issued without the current purpose claim are rejected and must be reissued. A password reset link works once: it is tied to the password at the time it was sent, so using it, or any other password change, makes it and every older link return 400.
+With the default settings in `.env.example`, sign-in sets two HTTP-only cookies:
 
-Signing out ends every session of that user, on all devices: each user has a `tokenVersion`, access tokens carry the value they were issued with, and protected routes load the user on each request and reject a token whose version no longer matches (401 "Your session has ended. Please sign in again."). Sign-out and a password reset raise the version. Deleting a user also ends their sessions. Access tokens issued before this change carry no version, so every user signs in once after upgrading.
+- `access_token` lasts 15 minutes (`JWT_SHORT_EXPIRY`, `COOKIE_SHORT_EXPIRY`). Protected routes and Socket.io read it.
+- `refresh_token` is sent only to `/api/v1/auth` routes. With `isRemembered: true` it lasts 7 days; otherwise the browser deletes it when it closes. Either way, a sign-in lasts at most 7 days (`COOKIE_LONG_EXPIRY`); refreshing does not extend it.
+
+When a request returns 401, the frontend calls `POST /api/v1/auth/refresh` (with `credentials: "include"`) and retries once. A 200 sets new cookies. A 401 means the user must sign in again. Each refresh token works once: every refresh replaces it. If a used refresh token is sent again, someone may have copied it, so the API ends every session of that user. Two requests that send the same token within 10 seconds (for example, two tabs) both succeed. Sessions are stored in the `sessions` collection, and MongoDB deletes each one when it expires.
+
+Access, verification, password reset, and refresh JWTs have separate purposes. Tokens issued without the current purpose claim are rejected and must be reissued. A password reset link works once: it is tied to the password at the time it was sent, so using it, or any other password change, makes it and every older link return 400.
+
+Signing out ends every session of that user, on all devices: each user has a `tokenVersion`, access tokens and sessions carry the value they were issued with, and protected routes and refresh load the user on each request and reject a token whose version no longer matches (401 "Your session has ended. Please sign in again."). Sign-out and a password reset raise the version. Sign-out works with only the refresh cookie, so an expired access token does not block it. Deleting a user also ends their sessions. Access tokens issued before this change carry no version, so every user signs in once after upgrading.
 
 `GET /api/v1/users` requires `admin`. `GET /api/v1/users/{id}` returns the signed-in user's own record, or any user for an admin; other users get 403. So a user's email and `role` are only shown to that user and to admins. `PATCH /api/v1/users/{id}` requires the signed-in user to own the ID. It accepts `firstName`, `lastName`, `username`, and an uploaded `avatar`. Protected fields such as `password`, `email`, and `isEmailVerified` are rejected. User list, detail, and update responses exclude password hashes. Notification listing requires ownership of `{userId}`; marking a notification read only succeeds for its owner.
 
@@ -99,7 +106,7 @@ OTP verification checks expiry immediately and atomically consumes a matching OT
 
 ### Real-time notifications (Socket.io)
 
-Socket.io runs on the same port as the API. Only signed-in users can connect: the browser sends the `access_token` cookie, and the server runs the same checks as protected routes, so a revoked session is refused. A browser page from an origin outside `CORS_ORIGINS` (or `FRONTEND_URL`) is refused too. Each socket joins a private room for its user.
+Socket.io runs on the same port as the API. Only signed-in users can connect: the browser sends the `access_token` cookie, and the server runs the same checks as protected routes, so a revoked session is refused. The cookie is checked only when the socket connects, so an open socket stays open after the access token expires. To reconnect after that, call `POST /api/v1/auth/refresh` first. A browser page from an origin outside `CORS_ORIGINS` (or `FRONTEND_URL`) is refused too. Each socket joins a private room for its user.
 
 To send a user a notification, call `notificationService.notify(userId, message)` from your code. It saves the notification and sends a `notification` event to that user's open sockets. Sign-out and a password reset close the user's open sockets.
 

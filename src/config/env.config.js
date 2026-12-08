@@ -39,6 +39,10 @@ const validators = {
     desc: "Number of reverse proxies in front of the API; 0 trusts none",
   }),
 
+  RATE_LIMIT_GLOBAL_MAX: positiveInt({
+    default: 100,
+    desc: "Requests per 15 minutes, per IP, across the whole API",
+  }),
   RATE_LIMIT_WINDOW_MINUTES: positiveInt({ default: 15 }),
   RATE_LIMIT_EMAIL_MAX: positiveInt({
     default: 5,
@@ -52,8 +56,9 @@ const validators = {
   DATABASE_URI: str({ desc: "MongoDB connection string" }),
 
   JWT_SECRET_KEY: str({ desc: "JWT secret key" }),
-  JWT_SHORT_EXPIRY: str({ desc: "Short JWT expiry" }),
-  JWT_LONG_EXPIRY: str({ desc: "Long JWT expiry" }),
+  JWT_SHORT_EXPIRY: str({
+    desc: "Lifetime of access, verification, and password reset JWTs",
+  }),
 
   COOKIE_NAME: str(),
   COOKIE_HTTP_ONLY: bool(),
@@ -61,8 +66,11 @@ const validators = {
     choices: ["strict", "lax", "none"],
   }),
   COOKIE_PATH: str(),
-  COOKIE_SHORT_EXPIRY: str(),
-  COOKIE_LONG_EXPIRY: str(),
+  COOKIE_SHORT_EXPIRY: str({ desc: "Access cookie Max-Age, in milliseconds" }),
+  COOKIE_LONG_EXPIRY: str({
+    desc: "Session lifetime from sign-in, in milliseconds; also the remembered refresh cookie Max-Age",
+  }),
+  REFRESH_COOKIE_NAME: str({ default: "refresh_token" }),
 
   EMAIL_HOST: str(),
   EMAIL_SERVICE: str(),

@@ -104,7 +104,7 @@ const authenticate = async (token) => {
   return { error: next.mock.calls[0].arguments[0], req };
 };
 
-const accessToken = (tv) => generateToken("u1", false, "access", { tv });
+const accessToken = (tv) => generateToken("u1", "access", { tv });
 
 test("verifyAccessToken accepts a token whose version matches the user", async () => {
   const find = mock.method(userRepository, "findUserForAuth", async () => ({
@@ -130,8 +130,7 @@ test("verifyAccessToken rejects revoked, versionless, and orphaned tokens", asyn
   assert.match(revoked.message, /sign in again/);
   assert.equal((await authenticate(generateToken("u1"))).error.status, 401);
   assert.equal(
-    (await authenticate(generateToken("u1", false, "password-reset"))).error
-      .status,
+    (await authenticate(generateToken("u1", "password-reset"))).error.status,
     401,
   );
 

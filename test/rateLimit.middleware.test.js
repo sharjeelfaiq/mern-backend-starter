@@ -155,3 +155,8 @@ test("X-Forwarded-For is ignored by default, so it cannot reset the count", asyn
   });
   assert.equal(blocked.status, 429);
 });
+
+test("the global limit defaults to 100 requests per 15 minutes per IP", async () => {
+  const response = await fetch(`${base}/health`);
+  assert.equal(response.headers.get("x-ratelimit-limit"), "100");
+});

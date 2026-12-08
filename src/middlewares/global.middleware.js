@@ -15,7 +15,7 @@ import { reportError } from "#lib/errorReporter.lib.js";
 import { getMetrics, requestMetrics } from "#lib/metrics.lib.js";
 import { swaggerConfig } from "#config/swagger.config.js";
 
-const { NODE_ENV } = env;
+const { NODE_ENV, RATE_LIMIT_GLOBAL_MAX } = env;
 
 // Only listed origins get CORS headers. Other origins can still send simple
 // requests, but the browser will not let them read the response.
@@ -122,7 +122,7 @@ const applyGlobalMiddleware = (app, router) => {
   app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      max: 100,
+      max: RATE_LIMIT_GLOBAL_MAX,
     }),
   );
   app.get("/metrics", getMetrics);

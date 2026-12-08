@@ -5,18 +5,23 @@ import createError from "http-errors";
 import { env } from "#config/env.config.js";
 import { logger } from "#lib/logger.lib.js";
 
-const { JWT_SECRET_KEY, JWT_SHORT_EXPIRY, JWT_LONG_EXPIRY } = env;
+const { JWT_SECRET_KEY, JWT_SHORT_EXPIRY } = env;
 
+/**
+ * @param {unknown} userId
+ * @param {string} [purpose]
+ * @param {object} [claims]
+ * @param {string | number} [expiresIn] Seconds, or a duration such as "15m".
+ */
 export const generateToken = (
   userId,
-  isRemembered = false,
   purpose = "access",
   claims = {},
+  expiresIn = JWT_SHORT_EXPIRY,
 ) => {
   try {
-    const expiry = isRemembered ? JWT_LONG_EXPIRY : JWT_SHORT_EXPIRY;
     return jwt.sign({ ...claims, id: userId, purpose }, JWT_SECRET_KEY, {
-      expiresIn: expiry,
+      expiresIn,
     });
   } catch (error) {
     logger.error(`An error occurred while generating the token: ${error}.`);
