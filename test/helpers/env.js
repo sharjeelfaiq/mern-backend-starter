@@ -6,7 +6,6 @@ Object.assign(process.env, {
   BACKEND_URL: "http://localhost:8000",
   JWT_SECRET_KEY: "unit-test-secret",
   JWT_SHORT_EXPIRY: "15m",
-  JWT_LONG_EXPIRY: "7d",
   COOKIE_NAME: "access_token",
   COOKIE_HTTP_ONLY: "true",
   COOKIE_SAME_SITE: "lax",

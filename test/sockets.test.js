@@ -44,7 +44,7 @@ afterEach(async () => {
 });
 
 const cookieFor = (userId, tv = 0) =>
-  `access_token=${generateToken(userId, false, "access", { tv })}`;
+  `access_token=${generateToken(userId, "access", { tv })}`;
 
 const connect = (headers = {}) => {
   const client = connectClient(url, {
@@ -92,7 +92,7 @@ test("connections without a valid session are refused", async () => {
   assert.match(
     await outcome(
       connect({
-        cookie: `access_token=${generateToken("u1", false, "password-reset")}`,
+        cookie: `access_token=${generateToken("u1", "password-reset")}`,
       }),
     ),
     /decoding the token/,
@@ -159,7 +159,7 @@ test("sign-out closes the user's open sockets", async () => {
   const other = await connected({ cookie: cookieFor("u2") });
 
   const closed = once(client, "disconnect");
-  await authService.signOut(generateToken("u1", false, "access", { tv: 0 }));
+  await authService.signOut(generateToken("u1", "access", { tv: 0 }));
   await closed;
   assert.equal(client.connected, false);
   assert.equal(other.connected, true);

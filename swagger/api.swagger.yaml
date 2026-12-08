@@ -13,6 +13,11 @@ components:
       in: cookie
       name: access_token
       description: Default name from .env.example; change this specification if COOKIE_NAME is configured differently.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+      description: Set by sign-in and refresh, and sent only to /api/v1/auth routes. Default name from REFRESH_COOKIE_NAME.
     metricsBearer:
       type: http
       scheme: bearer
@@ -396,7 +401,7 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: Authentication or verification token is missing or invalid, the session ended (sign-out, password reset, or deleted user), or credentials were rejected.
+      description: Authentication or verification token is missing or invalid, the session ended (sign-out, password reset, deleted user, or a reused refresh token), or credentials were rejected.
       content:
         application/json:
           schema:
@@ -518,8 +523,8 @@ paths:
   /api/v1/auth/signin:
     post:
       tags: [Auth]
-      summary: Sign in with email or username and password (15-minute or 7-day cookie)
-      description: Sets an HTTP-only access cookie with Max-Age of 15 minutes, or 7 days when isRemembered is true. The JWT has access purpose and the same configured lifetime.
+      summary: Sign in with email or username and password
+      description: Starts a session for this device and sets two HTTP-only cookies. The access cookie (access_token) lasts 15 minutes. The refresh cookie (refresh_token, path /api/v1/auth) is used to get a new access token from POST /api/v1/auth/refresh. When isRemembered is true the refresh cookie lasts 7 days; otherwise it is deleted when the browser closes. Either way the session ends 7 days after sign-in (COOKIE_LONG_EXPIRY).
       requestBody:
         required: true
         content:
@@ -528,12 +533,12 @@ paths:
               $ref: "#/components/schemas/SigninRequest"
       responses:
         "200":
-          description: User signed in and access cookie is set.
+          description: User signed in; the access and refresh cookies are set.
           headers:
             Set-Cookie:
               schema:
                 type: string
-                example: "access_token=jwt; HttpOnly; Path=/"
+                example: "access_token=jwt; Max-Age=900; Path=/; HttpOnly; SameSite=Lax"
           content:
             application/json:
               schema:
@@ -548,13 +553,43 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Get a new access token with the refresh cookie
+      description: >-
+        Call this when a protected route returns 401, then retry the request.
+        Sets a new access cookie and a new refresh cookie. Each refresh token
+        works once. If a refresh token that was already used is sent again,
+        the API treats it as stolen and ends every session of the user, on all
+        devices (401). One exception: two requests that send the same token
+        within 10 seconds (for example, two browser tabs) both succeed, and
+        only the first sets a new refresh cookie. A 401 here means the user
+        must sign in again.
+      security:
+        - refreshCookie: []
+      responses:
+        "200":
+          description: New access and refresh cookies are set.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: "refresh_token=jwt; Max-Age=604800; Path=/api/v1/auth; HttpOnly; SameSite=Lax"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /api/v1/auth/signout:
     post:
       tags: [Auth]
-      summary: Sign out and clear the access cookie
-      description: Clears the cookie and ends every session of the user, on all devices. Any copy of an access token issued before sign-out returns 401 on protected routes. Signing out with a token that is already revoked still clears the cookie but does not affect newer sessions.
+      summary: Sign out and clear the access and refresh cookies
+      description: Clears both cookies and ends every session of the user, on all devices. Works with the refresh cookie alone, so an expired access token does not block sign-out. Any copy of an access or refresh token issued before sign-out stops working. Signing out with a token that is already revoked still clears the cookies but does not affect newer sessions.
       security:
         - cookieAuth: []
+        - refreshCookie: []
       responses:
         "200":
           description: User signed out.

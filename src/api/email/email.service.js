@@ -12,11 +12,7 @@ export const emailService = {
     const user = await userRepository.findUserByEmail(email);
     if (!user) throw createError(404, "User not found");
 
-    const verificationToken = generateToken(
-      user._id,
-      false,
-      "email-verification",
-    );
+    const verificationToken = generateToken(user._id, "email-verification");
     if (!verificationToken) {
       throw createError(500, "An error occurred while generating the token.");
     }

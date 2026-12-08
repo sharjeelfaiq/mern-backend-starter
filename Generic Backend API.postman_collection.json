@@ -128,14 +128,34 @@
           "response": []
         },
         {
-          "name": "Signout",
+          "name": "Refresh",
           "request": {
             "method": "POST",
-            "description": "Clears the cookie and ends every session of the user, on all devices.",
+            "description": "Swaps the refresh cookie for new access and refresh cookies. Call it when a request returns 401, then retry. Each refresh token works once; sending a used one again ends every session of the user.",
             "header": [
               {
                 "key": "Cookie",
-                "value": "access_token={{ACCESS_TOKEN}}",
+                "value": "refresh_token={{REFRESH_TOKEN}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/auth/refresh",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "v1", "auth", "refresh"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Signout",
+          "request": {
+            "method": "POST",
+            "description": "Clears both cookies and ends every session of the user, on all devices. Either cookie is enough.",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ACCESS_TOKEN}}; refresh_token={{REFRESH_TOKEN}}",
                 "type": "text"
               }
             ],
@@ -500,6 +520,11 @@
     },
     {
       "key": "ACCESS_TOKEN",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "REFRESH_TOKEN",
       "value": "",
       "type": "string"
     },
