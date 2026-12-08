@@ -9,5 +9,5 @@ import { otpController } from "./otp.controller.js";
 export const otpRoutes = express.Router();
 
 otpRoutes
-  .post("/send", emailSendLimit(), otpController.send)
-  .post("/verify", attemptLimit(), otpController.verify);
+  .post("/send", emailSendLimit("otp-send"), otpController.send)
+  .post("/verify", attemptLimit("otp-verify"), otpController.verify);

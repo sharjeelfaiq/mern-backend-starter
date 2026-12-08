@@ -47,7 +47,8 @@ Every request that reaches the global limiter counts toward 100 requests per 15 
 
 Each route counts on its own, and `RATE_LIMIT_WINDOW_MINUTES` sets the window for all six. Over the limit, the API answers 429 with a JSON `message`, `RateLimit` and `RateLimit-Policy` headers, and `Retry-After`.
 
-- **Counts are kept in memory.** They reset when the process restarts, and each instance counts on its own. If you run more than one instance, use a shared store such as Redis (see the `store` option of `express-rate-limit`).
+- **Counts are kept in memory by default.** They reset when the process restarts, and each instance counts on its own. If you run more than one instance, set `REDIS_URL` (for example `redis://localhost:6379`). Then every instance keeps its counts in Redis, under keys that start with `rl:`, so a client gets the same limit whichever instance answers.
+- **With Redis, startup waits for it.** If Redis cannot be reached after a few tries, the API logs "Could not connect to Redis (REDIS_URL)" and exits with code 1. If Redis goes down later, the routes in the table answer 500 instead of skipping their limit, and the global limit lets requests through, so the rest of the API keeps working.
 - **Behind a proxy, set `TRUST_PROXY`** to the number of proxies in front of the API (usually 1). With the default 0, the API ignores `X-Forwarded-For`, so a client cannot fake its IP, but every client behind a proxy shares one IP and one limit. Never set it higher than the real number of proxies: clients could then pick their own IP.
 
 ### Docker (no external accounts)
