@@ -14,11 +14,19 @@ authRoutes
   .post("/signup", validateDto(signupDto), authController.signup)
   .post(
     "/signin",
-    attemptLimit(),
+    attemptLimit("signin"),
     validateDto(signinDto),
     authController.signin,
   )
   .post("/refresh", authController.refresh)
   .post("/signout", authController.signOut)
-  .post("/forgot-password", emailSendLimit(), authController.forgotPassword)
-  .patch("/reset-password", attemptLimit(), authController.resetPassword);
+  .post(
+    "/forgot-password",
+    emailSendLimit("forgot-password"),
+    authController.forgotPassword,
+  )
+  .patch(
+    "/reset-password",
+    attemptLimit("reset-password"),
+    authController.resetPassword,
+  );

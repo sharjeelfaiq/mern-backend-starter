@@ -5,7 +5,10 @@ import express from "express";
 import createError from "http-errors";
 
 import { applyGlobalMiddleware } from "#middlewares/global.middleware.js";
-import { resetRateLimits } from "#middlewares/rateLimit.middleware.js";
+import {
+  attemptLimit,
+  resetRateLimits,
+} from "#middlewares/rateLimit.middleware.js";
 import { router } from "#api/index.js";
 import { authService } from "#api/auth/auth.service.js";
 import { otpService } from "#api/otp/otp.service.js";
@@ -159,4 +162,10 @@ test("X-Forwarded-For is ignored by default, so it cannot reset the count", asyn
 test("the global limit defaults to 100 requests per 15 minutes per IP", async () => {
   const response = await fetch(`${base}/health`);
   assert.equal(response.headers.get("x-ratelimit-limit"), "100");
+});
+
+test("each rate limiter needs its own name", () => {
+  // The sign-in route already created a limiter named "signin". Sharing a
+  // name would make two routes share one count in Redis.
+  assert.throws(() => attemptLimit("signin"), /named "signin" already exists/);
 });

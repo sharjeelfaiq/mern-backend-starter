@@ -3,7 +3,6 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import compression from "compression";
-import { rateLimit } from "express-rate-limit";
 import swaggerUi from "swagger-ui-express";
 import cookieParser from "cookie-parser";
 import createError from "http-errors";
@@ -13,9 +12,10 @@ import { allowedOrigins, trustedWriteOrigins } from "#config/origins.config.js";
 import { logger } from "#lib/logger.lib.js";
 import { reportError } from "#lib/errorReporter.lib.js";
 import { getMetrics, requestMetrics } from "#lib/metrics.lib.js";
+import { globalLimit } from "#middlewares/rateLimit.middleware.js";
 import { swaggerConfig } from "#config/swagger.config.js";
 
-const { NODE_ENV, RATE_LIMIT_GLOBAL_MAX } = env;
+const { NODE_ENV } = env;
 
 // Only listed origins get CORS headers. Other origins can still send simple
 // requests, but the browser will not let them read the response.
@@ -119,12 +119,7 @@ const applyGlobalMiddleware = (app, router) => {
   app.use(helmet());
   app.use(compression());
   app.use(validateRequestData);
-  app.use(
-    rateLimit({
-      windowMs: 15 * 60 * 1000,
-      max: RATE_LIMIT_GLOBAL_MAX,
-    }),
-  );
+  app.use(globalLimit());
   app.get("/metrics", getMetrics);
   app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerConfig));
   app.use(router);

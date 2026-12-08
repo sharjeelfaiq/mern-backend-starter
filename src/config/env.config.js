@@ -39,6 +39,10 @@ const validators = {
     desc: "Number of reverse proxies in front of the API; 0 trusts none",
   }),
 
+  REDIS_URL: str({
+    default: "",
+    desc: "Optional. When set, rate limit counts are kept in Redis and shared by every instance",
+  }),
   RATE_LIMIT_GLOBAL_MAX: positiveInt({
     default: 100,
     desc: "Requests per 15 minutes, per IP, across the whole API",
