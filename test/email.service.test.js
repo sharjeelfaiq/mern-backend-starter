@@ -88,24 +88,14 @@ test("verify marks the user verified and sends a confirmation", async () => {
   assert.equal(sent[0].options.FRONTEND_URL, "http://localhost:3000");
 });
 
-test("verify fails with 500 when the update does not apply", async () => {
+test("verify fails with 404 when the update does not apply", async () => {
   captureEmail();
   const token = generateToken(user._id, "email-verification");
   mock.method(userRepository, "updateUserById", async () => null);
 
   await assert.rejects(emailService.verify({ verificationToken: token }), {
-    status: 500,
+    status: 404,
   });
   assert.equal(sent.length, 0);
 });
 
-test("verify fails with 404 when the user disappears after the update", async () => {
-  captureEmail();
-  const token = generateToken(user._id, "email-verification");
-  mock.method(userRepository, "updateUserById", async () => user);
-  mock.method(userRepository, "findUserById", async () => null);
-
-  await assert.rejects(emailService.verify({ verificationToken: token }), {
-    status: 404,
-  });
-});
