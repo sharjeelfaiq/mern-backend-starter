@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Corrected the error message when a verification email cannot be sent during signup or a resend (#117).
 - Documented a known gap: public endpoints reveal whether an email address is registered (user enumeration). See SECURITY.md under "Known gaps". No code changes.
 
 ## 4.1.0 (2026-12-09)

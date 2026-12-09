@@ -54,6 +54,7 @@ test("send fails with 500 when delivery fails", async () => {
 
   await assert.rejects(emailService.send({ email: user.email }), {
     status: 500,
+    message: "Failed to send the verification email. Please try again later.",
   });
 });
 
