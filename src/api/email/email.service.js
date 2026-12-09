@@ -24,7 +24,10 @@ export const emailService = {
       BACKEND_URL,
     });
     if (!isEmailSent) {
-      throw createError(500, "Failed to send the welcome email.");
+      throw createError(
+        500,
+        "Failed to send the verification email. Please try again later.",
+      );
     }
 
     return { message: "Verification email sent successfully" };
