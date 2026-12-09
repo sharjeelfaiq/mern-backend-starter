@@ -1,11 +1,16 @@
 import { cleanEnv, str, port, url, bool, makeValidator } from "envalid";
 
+// true when the .env file in the working directory was actually loaded;
+// false when it is missing (Docker/CI/tests set variables in the shell).
+export let envFileLoaded = true;
+
 try {
   process.loadEnvFile();
 } catch (error) {
   // A missing .env is fine: Docker, CI and the tests set variables
   // in the environment instead. Anything else is a real problem.
   if (error.code !== "ENOENT") throw error;
+  envFileLoaded = false;
 }
 
 const wholeNumber = (min) =>

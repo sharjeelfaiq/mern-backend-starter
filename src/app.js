@@ -1,7 +1,7 @@
 import os from "os";
 import process from "process";
 import { router } from "#api/index.js";
-import { env } from "#config/env.config.js";
+import { env, envFileLoaded } from "#config/env.config.js";
 import { logger } from "#lib/logger.lib.js";
 import { app, httpServer } from "#server/app.js";
 import { connectDatabase } from "#lib/database.lib.js";
@@ -27,7 +27,7 @@ const getNetworkIP = () => {
 const RUNTIME_INFO = {
   framework: "Express Server",
   nodeVersion: process.version,
-  envFile: ".env",
+  envFile: envFileLoaded ? ".env" : "none (using environment variables)",
   environment: NODE_ENV ?? "development",
 };
 
@@ -52,7 +52,7 @@ const start = async () => {
 
   // For example, the port is already in use.
   httpServer.once("error", exitOnStartupError);
-  httpServer.listen(PORT ?? 8000, async () => {
+  httpServer.listen(PORT ?? 8000, () => {
     httpServer.off("error", exitOnStartupError);
     const ip = getNetworkIP();
 
@@ -60,7 +60,7 @@ const start = async () => {
   ⚙️  ${RUNTIME_INFO.framework}
     - Node.js: ${RUNTIME_INFO.nodeVersion}
     - Environment: ${RUNTIME_INFO.environment}
-    - Environments: ${RUNTIME_INFO.envFile}
+    - Env file: ${RUNTIME_INFO.envFile}
 
     ➜  Local: ${BACKEND_URL}
     ➜  Network: ${ip ? `http://${ip}:${PORT ?? 8000}` : "Not available"}
