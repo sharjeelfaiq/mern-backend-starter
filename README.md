@@ -127,4 +127,6 @@ Global middleware rejects MongoDB operator, dotted, and prototype field names an
 
 Requests reaching the global rate limiter share a 100-request-per-15-minute IP limit, and sign-in, password recovery, OTP, and verification email routes have stricter limits (see [Rate limits](#rate-limits)); excess requests return 429. Before production, set `CORS_ORIGINS` and `TRUST_PROXY` (see above). Review [SECURITY.md](SECURITY.md) before deploying.
 
+**Known gap: registered emails can be discovered.** Forgot-password, OTP, verification-email, and signup requests answer differently when an email has no account ("User not found", "A user with this email does not exist", "A user with this email already exists"), so anyone can check which addresses are registered. Rate limits slow this down but do not stop it, because the email-sending limits count per IP and email. See [SECURITY.md](SECURITY.md#known-gaps).
+
 The API reference is in [swagger/api.swagger.yaml](swagger/api.swagger.yaml) and the [Postman collection](Generic%20Backend%20API.postman_collection.json).
