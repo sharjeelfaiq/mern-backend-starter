@@ -21,18 +21,23 @@ const runProbe = (cwd) =>
       import { envFileLoaded } from "${envConfigUrl.href}";
       console.log("envFileLoaded=" + envFileLoaded);
     `;
-    const child = spawn(process.execPath, ["--input-type=module", "--eval", script], {
-      cwd,
-      env: process.env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    const child = spawn(
+      process.execPath,
+      ["--input-type=module", "--eval", script],
+      {
+        cwd,
+        env: process.env,
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
 
     let output = "";
     let errors = "";
     child.stdout.on("data", (chunk) => (output += chunk));
     child.stderr.on("data", (chunk) => (errors += chunk));
     child.on("exit", (code) => {
-      if (code !== 0) reject(new Error(errors || `child exited with code ${code}`));
+      if (code !== 0)
+        reject(new Error(errors || `child exited with code ${code}`));
       else resolve(output.trim());
     });
   });
