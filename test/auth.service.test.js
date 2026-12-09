@@ -84,7 +84,10 @@ test("signup deletes the new user when the email is not delivered", async () => 
   const del = mock.method(userRepository, "deleteUserById", async () => null);
 
   setTestEmailSender(async () => false);
-  await assert.rejects(signup(), { status: 500 });
+  await assert.rejects(signup(), {
+    status: 500,
+    message: "Failed to send the verification email. Please try again later.",
+  });
   setTestEmailSender(async () => {
     throw new Error("smtp down");
   });
