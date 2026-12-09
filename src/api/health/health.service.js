@@ -17,30 +17,39 @@ const {
   CLOUDINARY_API_SECRET,
 } = env;
 
+const HIGH_MEMORY_MB = 500;
+
+// Shared health probe for /health and /health/details: both endpoints must
+// agree on database and memory status, so the checks live in one place.
+const checkSystem = async () => {
+  let dbStatus = "disconnected";
+  let dbResponseTime = null;
+
+  try {
+    if (mongoose.connection.readyState === 1) {
+      const dbStart = Date.now();
+      await mongoose.connection.db?.admin().ping();
+      dbResponseTime = Date.now() - dbStart;
+      dbStatus = "healthy";
+    }
+  } catch (error) {
+    logger.error(`Database health check failed: ${error}`);
+    dbStatus = "error";
+  }
+
+  const memoryMB = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
+  const memoryStatus = memoryMB > HIGH_MEMORY_MB ? "high" : "normal";
+
+  if (dbStatus !== "healthy" || memoryStatus !== "normal") {
+    throw createError(503, "System degraded");
+  }
+
+  return { dbStatus, dbResponseTime, memoryMB, memoryStatus };
+};
+
 export const healthService = {
   checkHealth: async () => {
-    let dbStatus = "disconnected";
-
-    try {
-      if (mongoose.connection.readyState === 1) {
-        await mongoose.connection.db?.admin().ping();
-        dbStatus = "healthy";
-      }
-    } catch (error) {
-      logger.error(`Database health check failed: ${error}`);
-      dbStatus = "error";
-    }
-
-    // Memory check
-    const memoryMB = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
-    const memoryStatus = memoryMB > 500 ? "high" : "normal";
-
-    // Overall system status
-    const isHealthy = dbStatus === "healthy" && memoryStatus === "normal";
-
-    if (!isHealthy) {
-      throw createError(503, "System degraded");
-    }
+    await checkSystem();
 
     return {
       status: "success",
@@ -51,31 +60,7 @@ export const healthService = {
   checkDetailedHealth: async () => {
     const startTime = Date.now();
 
-    // Database health check
-    let dbStatus = "disconnected";
-    let dbResponseTime = null;
-
-    try {
-      if (mongoose.connection.readyState === 1) {
-        const dbStart = Date.now();
-        await mongoose.connection.db?.admin().ping();
-        dbResponseTime = Date.now() - dbStart;
-        dbStatus = "healthy";
-      }
-    } catch (error) {
-      logger.error(`Database health check failed: ${error}`);
-      dbStatus = "error";
-    }
-
-    // Memory check
-    const memoryMB = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
-    const memoryStatus = memoryMB > 500 ? "high" : "normal";
-
-    // Overall system status
-    const isHealthy = dbStatus === "healthy" && memoryStatus === "normal";
-    if (!isHealthy) {
-      throw createError(503, "System degraded");
-    }
+    const { dbStatus, dbResponseTime, memoryMB, memoryStatus } = await checkSystem();
 
     const data = {
       port: PORT,
