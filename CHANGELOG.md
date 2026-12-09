@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Documented a known gap: public endpoints reveal whether an email address is registered (user enumeration). See SECURITY.md under "Known gaps". No code changes.
+
 ## 4.1.0 (2026-12-09)
 
 - `GET /api/v1/users` now returns 200 with an empty list when there are no users, instead of 404 (#110, closes #106). Clients that relied on the 404 should treat an empty array as "no users".

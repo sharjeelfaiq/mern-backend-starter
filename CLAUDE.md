@@ -48,7 +48,9 @@ API docs: `swagger/api.swagger.yaml` (served at `/api-docs/`) and the Postman co
 
 ## Known gaps (documented in README.md / SECURITY.md)
 
-None open. If you find one, document it in README.md and SECURITY.md, list it here, and keep the three in sync.
+If you find one, document it in README.md and SECURITY.md, list it here, and keep the three in sync. Remove it from all three when fixed.
+
+- **User enumeration.** `forgotPassword` (`auth.service.js`) and `emailService.send` return 404 "User not found", `otpService.send`/`verify` return 400 "A user with this email does not exist.", and `signup` returns 400 "A user with this email already exists.", so registered emails are discoverable. `emailSendLimit` counts per IP and email, so it does not slow checks across many addresses; only `globalLimit` does. Fixing it means the same response whether or not the email exists (a client-visible change).
 
 ## CodeGraph and Graphify
 
