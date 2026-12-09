@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `GET /api/v1/users` now returns 200 with an empty list when there are no users, instead of 404 (#106). Clients that relied on the 404 should treat an empty array as "no users".
+- Removed the unreachable 500 branch in `getNotificationsByUserId` (#107). Mongoose `find()` always returns an array (empty when there are none) and a real database error already reaches the global error handler as a 500.
 - Upgraded `envalid` from 8 to 9 (#108). Envalid 9 needs Node 22 or later, which this project already requires. The custom `makeValidator` helpers keep the same shape, so `src/config/env.config.js` is unchanged; startup still exits with a message that names every missing or invalid variable.
 
 ## 4.0.0 (2026-12-08)

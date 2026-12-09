@@ -20,14 +20,6 @@ test("listing returns the requested user's notifications, including an empty lis
   assert.deepEqual(find.mock.calls[0].arguments, ["owner"]);
 });
 
-test("listing reports repository failure", async () => {
-  mock.method(notificationRepository, "getByUserId", async () => null);
-  await assert.rejects(
-    notificationService.getNotificationsByUserId({ userId: "owner" }),
-    { status: 500 },
-  );
-});
-
 test("marking read scopes the write to the signed-in owner", async () => {
   const update = mock.method(
     notificationRepository,

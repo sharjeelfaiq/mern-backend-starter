@@ -748,7 +748,7 @@ paths:
     get:
       tags: [Users]
       summary: List users (admin only)
-      description: Requires a signed-in user whose stored role is admin. Other users receive 403.
+      description: Requires a signed-in user whose stored role is admin. Other users receive 403. An empty user table is returned as 200 with an empty list.
       security:
         - cookieAuth: []
       responses:
@@ -762,8 +762,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /api/v1/users/{id}:
     get:
       tags: [Users]
