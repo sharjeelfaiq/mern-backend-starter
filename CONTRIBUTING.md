@@ -4,7 +4,7 @@ Thanks for helping. Everyone taking part follows the [Code of Conduct](CODE_OF_C
 
 ## Finding something to work on
 
-Look for issues labeled `good first issue` or `help wanted`. Comment on an issue before you start, so two people do not work on the same thing. For a larger change that has no issue, open a feature request first and agree on the approach. Use the bug report and feature request forms when opening issues.
+Look for issues labeled `good first issue` or `help wanted`. To claim an issue, comment on it and wait until a maintainer assigns it to you before you start. Skip issues that are already assigned. If two pull requests fix the same issue, the one from the assignee is reviewed first, and the other may be closed. For a larger change that has no issue, open a feature request first and agree on the approach. Use the bug report and feature request forms when opening issues.
 
 ## Setup
 
