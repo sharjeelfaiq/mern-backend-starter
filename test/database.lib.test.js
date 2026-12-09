@@ -17,6 +17,16 @@ afterEach(() => {
   mongoose.connection.removeAllListeners("disconnected");
 });
 
+test("connectDatabase lets startup errors reach the startup handler without logging twice", async () => {
+  mock.method(mongoose, "connect", async () => {
+    throw new Error("database unavailable");
+  });
+  const error = mock.method(logger, "error", () => {});
+
+  await assert.rejects(connectDatabase(), /database unavailable/);
+  assert.equal(error.mock.callCount(), 0);
+});
+
 test("connectDatabase reuses a live connection and reconnects after a disconnect", async () => {
   const connect = mock.method(mongoose, "connect", async () => ({
     connections: [{ readyState: 1 }],
@@ -28,6 +38,9 @@ test("connectDatabase reuses a live connection and reconnects after a disconnect
   await connectDatabase();
 
   assert.equal(connect.mock.callCount(), 1);
+  assert.equal(mongoose.connection.listenerCount("error"), 1);
+  assert.equal(mongoose.connection.listenerCount("disconnected"), 1);
+  assert.equal(process.listenerCount("SIGINT"), sigintBefore.length + 1);
   assert.deepEqual(connect.mock.calls[0].arguments, [
     "mongodb://127.0.0.1:27017/unit-test",
     { serverSelectionTimeoutMS: 8000 },
@@ -39,4 +52,11 @@ test("connectDatabase reuses a live connection and reconnects after a disconnect
   await connectDatabase();
 
   assert.equal(connect.mock.callCount(), 2);
+  assert.equal(mongoose.connection.listenerCount("error"), 1);
+  assert.equal(mongoose.connection.listenerCount("disconnected"), 1);
+  assert.equal(process.listenerCount("SIGINT"), sigintBefore.length + 1);
+
+  const error = mock.method(logger, "error", () => {});
+  mongoose.connection.emit("error", new Error("test connection error"));
+  assert.equal(error.mock.callCount(), 1);
 });

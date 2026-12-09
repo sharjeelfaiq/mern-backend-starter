@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- `connectDatabase` adds its `error`, `disconnected` and `SIGINT` listeners once, so a reconnect no longer logs each MongoDB error twice or stacks SIGINT handlers. A failed startup connection is logged once, by `src/app.js`, instead of also as "Async handler error" (closes #122).
+- Prevented MongoDB connection and SIGINT listeners from accumulating after reconnects, and stopped logging startup connection failures twice.
+
 - Corrected the error message when a verification email cannot be sent during signup or a resend (#125, closes #117).
 - Documented a known gap: public endpoints reveal whether an email address is registered (user enumeration). See SECURITY.md under "Known gaps". No code changes.
 - `GET /health` and `GET /health/details` now share one `checkSystem()` probe (database ping, response time, and the 500 MB memory threshold), so the two endpoints cannot drift apart (#127, closes #123).
