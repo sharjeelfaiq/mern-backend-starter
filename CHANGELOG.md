@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Corrected the error message when a verification email cannot be sent during signup or a resend (#117).
+- Corrected the error message when a verification email cannot be sent during signup or a resend (#125, closes #117).
 - Documented a known gap: public endpoints reveal whether an email address is registered (user enumeration). See SECURITY.md under "Known gaps". No code changes.
+- `GET /health` and `GET /health/details` now share one `checkSystem()` probe (database ping, response time, and the 500 MB memory threshold), so the two endpoints cannot drift apart (#127, closes #123).
 
 ## 4.1.0 (2026-12-09)
 
