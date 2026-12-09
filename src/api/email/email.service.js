@@ -32,18 +32,13 @@ export const emailService = {
 
   verify: async ({ verificationToken }) => {
     const decoded = verifyToken(verificationToken, "email-verification");
-    if (!decoded) throw createError(400, "Invalid token");
 
     const { id } = decoded;
     if (!id) throw createError(400, "Token does not contain the user id");
 
-    const isUserUpdated = await userRepository.updateUserById(id, {
+    const user = await userRepository.updateUserById(id, {
       isEmailVerified: true,
     });
-    if (!isUserUpdated)
-      throw createError(500, "An error occurred while verifying the email");
-
-    const user = await userRepository.findUserById(id);
     if (!user) throw createError(404, "User not found");
 
     await sendEmail("verification-success", {
