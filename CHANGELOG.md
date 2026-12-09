@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Documented a known gap: public endpoints reveal whether an email address is registered (user enumeration). See SECURITY.md under "Known gaps". No code changes.
+- `GET /api/v1/email/verify-email/:verificationToken` now returns 404 when the user no longer exists, instead of 500 (#119, closes #119).
 
 ## 4.1.0 (2026-12-09)
 
