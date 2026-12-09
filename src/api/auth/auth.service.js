@@ -116,7 +116,10 @@ export const authService = {
     }
     if (!isEmailSent) {
       await userRepository.deleteUserById(newUser._id);
-      throw createError(500, "Failed to send the welcome email.");
+      throw createError(
+        500,
+        "Failed to send the verification email. Please try again later.",
+      );
     }
 
     return {

@@ -79,3 +79,15 @@ test("checkDetailedHealth reports 503 when the database is down", async () => {
 
   await assert.rejects(healthService.checkDetailedHealth(), { status: 503 });
 });
+
+test("checkDetailedHealth reports 503 and logs when the ping fails", async () => {
+  mock.method(logger, "error", () => {});
+  stubDatabase({
+    readyState: 1,
+    ping: async () => {
+      throw new Error("ping failed");
+    },
+  });
+
+  await assert.rejects(healthService.checkDetailedHealth(), { status: 503 });
+});
