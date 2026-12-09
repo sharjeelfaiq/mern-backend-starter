@@ -60,7 +60,8 @@ export const healthService = {
   checkDetailedHealth: async () => {
     const startTime = Date.now();
 
-    const { dbStatus, dbResponseTime, memoryMB, memoryStatus } = await checkSystem();
+    const { dbStatus, dbResponseTime, memoryMB, memoryStatus } =
+      await checkSystem();
 
     const data = {
       port: PORT,
