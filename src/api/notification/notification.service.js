@@ -23,10 +23,6 @@ export const notificationService = {
 
     const userNotifications = await notificationRepository.getByUserId(userId);
 
-    if (!userNotifications) {
-      throw createError(500, "Notification retrieval failed");
-    }
-
     return {
       status: "success",
       message: "Notifications retrieved successfully",
