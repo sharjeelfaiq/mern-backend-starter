@@ -8,10 +8,11 @@
 - `GET /health` and `GET /health/details` now share one `checkSystem()` probe (database ping, response time, and the 500 MB memory threshold), so the two endpoints cannot drift apart (#127, closes #123).
 - The startup log now says whether `.env` was loaded (`Env file: .env`, or `none (using environment variables)` when there is no file), instead of always showing `.env` (#128, closes #124).
 - `PATCH /api/v1/users/{id}` now answers 404 "User not found" when the account is deleted before the write lands, instead of 500 "User update failed". The update no longer reads the user first, so it makes one database round trip instead of two; a write that fails still reaches the error handler as a 500 (#132).
+- Removed unreachable checks after `generateToken` and `createOtp` in `signup`, `signin`, `forgotPassword`, `emailService.send` and `otpService.send`. Both functions already throw on failure, so these branches never ran. `signup` now calls `gen
+erateToken` inside the same `try` as the email send, so a token failure deletes the new user instead of leaving an unverified one behind (closes #118).
 - Renamed the Postman collection file from `Generic Backend API.postman_collection.json` to `express-mongodb-starter.postman_collection.json`, and its collection name to "Express MongoDB Starter", to match the project name. The README link points to the new file. Re-import the collection in Postman if you use it (closes #100).
 
 ## 4.1.0 (2026-12-09)
-
 - `GET /api/v1/users` now returns 200 with an empty list when there are no users, instead of 404 (#110, closes #106). Clients that relied on the 404 should treat an empty array as "no users".
 - Replaced `dotenv` with Node's built-in `process.loadEnvFile()`; a missing `.env` is ignored and variables already set in the shell take precedence (#113, closes #101).
 - Upgraded `envalid` from 8 to 9 (#112, closes #108). Envalid 9 needs Node 22 or later, which this project already requires. The custom `makeValidator` helpers keep the same shape, so `src/config/env.config.js` is unchanged; startup still exits with a message that names every missing or invalid variable.
