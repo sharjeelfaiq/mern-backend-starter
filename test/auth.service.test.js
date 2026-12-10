@@ -96,6 +96,24 @@ test("signup deletes the new user when the email is not delivered", async () => 
   assert.equal(del.mock.callCount(), 2);
 });
 
+test("signup deletes the new user when the token cannot be generated", async () => {
+  let emailSent = false;
+  setTestEmailSender(async () => {
+    emailSent = true;
+    return true;
+  });
+  mock.method(userRepository, "findUserByEmail", async () => null);
+  // A BigInt id cannot be serialized into a JWT, so generateToken throws.
+  mock.method(userRepository, "createUser", async () => ({ _id: 1n }));
+  const del = mock.method(userRepository, "deleteUserById", async () => null);
+
+  await assert.rejects(signup(), { status: 500 });
+
+  assert.equal(del.mock.callCount(), 1);
+  assert.equal(del.mock.calls[0].arguments[0], 1n);
+  assert.equal(emailSent, false);
+});
+
 test("signup fails when the user cannot be created", async () => {
   mock.method(userRepository, "findUserByEmail", async () => null);
   mock.method(userRepository, "createUser", async () => null);

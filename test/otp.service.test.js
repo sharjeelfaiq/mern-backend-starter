@@ -57,16 +57,6 @@ test("send removes the OTP when delivery fails or throws", async () => {
   assert.equal(del.mock.calls[0].arguments[0], "otp-1");
 });
 
-test("send fails when the OTP cannot be persisted", async () => {
-  mock.method(userRepository, "findUserByEmail", async () => user);
-  mock.method(otpRepository, "createOtp", async () => null);
-
-  await assert.rejects(
-    otpService.send({ email: user.email }),
-    /Failed to create OTP/,
-  );
-});
-
 test("verify accepts a valid code and consumes it once", async () => {
   const otpHash = await bcrypt.hash("123456", 4);
   mock.method(userRepository, "findUserByEmail", async () => user);

@@ -13,9 +13,6 @@ export const emailService = {
     if (!user) throw createError(404, "User not found");
 
     const verificationToken = generateToken(user._id, "email-verification");
-    if (!verificationToken) {
-      throw createError(500, "An error occurred while generating the token.");
-    }
 
     const isEmailSent = await sendEmail("verification-email", {
       email,

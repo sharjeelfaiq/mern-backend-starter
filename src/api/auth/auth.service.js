@@ -96,14 +96,12 @@ export const authService = {
     );
     if (!newUser) throw createError(500, "Failed to create a new user.");
 
-    const verificationToken = generateToken(newUser._id, "email-verification");
-    if (!verificationToken) {
-      await userRepository.deleteUserById(newUser._id);
-      throw createError(500, "An error occurred while generating the token.");
-    }
-
     let isEmailSent;
     try {
+      const verificationToken = generateToken(
+        newUser._id,
+        "email-verification",
+      );
       isEmailSent = await sendEmail("verification-email", {
         email,
         subject: "Verify Your Email Address",
@@ -152,7 +150,6 @@ export const authService = {
     const token = generateToken(existingUser._id, "access", {
       tv: tokenVersion,
     });
-    if (!token) throw createError(500, "Token generation failed");
 
     const session = await sessionRepository.createSession({
       userId: existingUser._id,
@@ -284,8 +281,6 @@ export const authService = {
     const resetToken = generateToken(existingUser._id, "password-reset", {
       pwd: passwordFingerprint(existingUser.password),
     });
-    if (!resetToken)
-      throw createError(500, "Failed to generate password reset token.");
 
     const isEmailSent = await sendEmail("reset-password", {
       email,

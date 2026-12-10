@@ -14,13 +14,11 @@ export const otpService = {
 
     const { rawOtp, hashedOtp, expiresAt } = await generateOtp();
 
-    const isOtpCreated = await otpRepository.createOtp({
+    const createdOtp = await otpRepository.createOtp({
       otpHash: hashedOtp,
       userId: existingUser._id,
       expiresAt,
     });
-
-    if (!isOtpCreated) throw new Error("Failed to create OTP.");
 
     let delivered;
     try {
@@ -30,11 +28,11 @@ export const otpService = {
         otpCode: rawOtp,
       });
     } catch (error) {
-      await otpRepository.deleteOtp(isOtpCreated._id);
+      await otpRepository.deleteOtp(createdOtp._id);
       throw error;
     }
     if (!delivered) {
-      await otpRepository.deleteOtp(isOtpCreated._id);
+      await otpRepository.deleteOtp(createdOtp._id);
       throw createError(500, "Failed to send OTP email");
     }
 
