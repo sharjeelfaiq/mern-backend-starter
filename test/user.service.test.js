@@ -4,6 +4,7 @@ import { afterEach, mock, test } from "node:test";
 
 import { userRepository } from "#api/user/user.repository.js";
 import { userService } from "#api/user/user.service.js";
+import { serializeError } from "#middlewares/global.middleware.js";
 
 afterEach(() => mock.restoreAll());
 
@@ -29,23 +30,33 @@ test("getById returns the user or 404s", async () => {
 
 test("updateById rejects protected fields before touching the database", async () => {
   const find = mock.method(userRepository, "findUserById", async () => ({}));
+  const update = mock.method(
+    userRepository,
+    "updateUserById",
+    async () => ({}),
+  );
   for (const field of ["password", "email", "isEmailVerified"]) {
     await assert.rejects(userService.updateById("1", { [field]: "x" }), {
       status: 400,
     });
   }
   assert.equal(find.mock.callCount(), 0);
+  assert.equal(update.mock.callCount(), 0);
 });
 
 test("updateById 404s for a missing user", async () => {
-  mock.method(userRepository, "findUserById", async () => null);
+  const find = mock.method(userRepository, "findUserById", async () => ({
+    _id: "1",
+  }));
+  mock.method(userRepository, "updateUserById", async () => null);
   await assert.rejects(userService.updateById("1", { firstName: "A" }), {
     status: 404,
+    message: "User not found",
   });
+  assert.equal(find.mock.callCount(), 0);
 });
 
 test("updateById persists only editable fields and the uploaded avatar", async () => {
-  mock.method(userRepository, "findUserById", async () => ({ _id: "1" }));
   const update = mock.method(
     userRepository,
     "updateUserById",
@@ -65,12 +76,18 @@ test("updateById persists only editable fields and the uploaded avatar", async (
   assert.equal(result.message, "User updated successfully");
 });
 
-test("updateById reports a failed write", async () => {
-  mock.method(userRepository, "findUserById", async () => ({ _id: "1" }));
-  mock.method(userRepository, "updateUserById", async () => null);
-  await assert.rejects(userService.updateById("1", { firstName: "A" }), {
-    status: 500,
+test("updateById leaves a failed write to the error handler", async () => {
+  const failure = new Error("database unavailable");
+  mock.method(userRepository, "updateUserById", async () => {
+    throw failure;
   });
+  await assert.rejects(
+    userService.updateById("1", { firstName: "A" }),
+    (error) => error === failure,
+  );
+  // A write that throws is not a missing user: no status means the global
+  // error handler answers 500, as it did before.
+  assert.equal(serializeError(failure).status, 500);
 });
 
 test("deleteById returns the deleted user or 404s", async () => {

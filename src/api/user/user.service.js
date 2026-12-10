@@ -48,8 +48,6 @@ export const userService = {
     if (Object.keys(userData).some((key) => !editableFields.includes(key))) {
       throw createError(400, "Profile contains non-editable fields");
     }
-    const existingUser = await userRepository.findUserById(id);
-    if (!existingUser) throw createError(404, "User not found");
 
     const profilePicture = getUploadedProfilePicture(files);
     const updateData = {
@@ -62,7 +60,10 @@ export const userService = {
     };
 
     const updatedUser = await userRepository.updateUserById(id, updateData);
-    if (!updatedUser) throw createError(500, "User update failed");
+    // findByIdAndUpdate returns null only when no user matched, so the
+    // account was deleted (or never existed): a 404, not a failed write.
+    // A write that fails throws and still reaches the error handler.
+    if (!updatedUser) throw createError(404, "User not found");
 
     return {
       message: "User updated successfully",
