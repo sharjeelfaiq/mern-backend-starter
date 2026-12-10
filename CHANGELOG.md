@@ -7,6 +7,7 @@
 - Documented a known gap: public endpoints reveal whether an email address is registered (user enumeration). See SECURITY.md under "Known gaps". No code changes.
 - `GET /health` and `GET /health/details` now share one `checkSystem()` probe (database ping, response time, and the 500 MB memory threshold), so the two endpoints cannot drift apart (#127, closes #123).
 - The startup log now says whether `.env` was loaded (`Env file: .env`, or `none (using environment variables)` when there is no file), instead of always showing `.env` (#128, closes #124).
+- `PATCH /api/v1/users/{id}` now answers 404 "User not found" when the account is deleted before the write lands, instead of 500 "User update failed". The update no longer reads the user first, so it makes one database round trip instead of two; a write that fails still reaches the error handler as a 500 (#132).
 
 ## 4.1.0 (2026-12-09)
 
